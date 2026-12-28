@@ -54,24 +54,28 @@ export function radar(arena) {
     else c.translate(-p.x, -p.z)
     c.drawImage(chart, x0, z0, chart.width / scale, chart.height / scale)
     if (full) {
-      c.font = '5.1px Jersey'
+      c.font = '7.8px Jersey'
       c.textAlign = 'center'
+      c.textBaseline = 'middle'
       c.fillStyle = '#ffeece'
-      c.shadowColor = '#130e18'
-      c.shadowBlur = 3
-      c.shadowOffsetY = 1
-      for (const [name, x, z] of [
-        ['SANT TOMÀS', -940, -295],
-        ['IGLESIA', -941, -246],
-        ['BAYER', -894, -279],
-        ['EL TRINQUET', -937, -336],
-        ['LES CREUS', -942, -221],
-        ['FONT', -993, -281],
-      ])
-        c.fillText(name, x, z)
-      c.shadowColor = 'transparent'
-      c.shadowBlur = 0
-      c.shadowOffsetY = 0
+      c.strokeStyle = '#170e19'
+      c.lineWidth = 1.4
+      c.lineJoin = 'round'
+      for (const [name, x, z, angle] of [
+        ['SANT TOMÀS', -956, -294, -1.49],
+        ['IGLESIA', -941, -247, 0.25],
+        ['BAYER', -901, -287, 1.5],
+        ['EL TRINQUET', -939, -337, -0.04],
+        ['LES CREUS', -941, -224, 0.25],
+        ['MOSSÉN OLIVER', -991, -262, 0.06],
+      ]) {
+        c.save()
+        c.translate(x, z)
+        c.rotate(angle)
+        c.strokeText(name, 0, 0)
+        c.fillText(name, 0, 0)
+        c.restore()
+      }
     }
     c.beginPath()
     c.moveTo(p.x, p.z)
@@ -96,10 +100,32 @@ export function radar(arena) {
         c.fillStyle = ['#fff0cc', '#e89645', '#8cd5f5'][q.type]
         c.fillRect(q.x - 0.6, q.z - 0.6, 1.2, 1.2)
       }
-      for (let i = 0; i < g.stage; i++) diamond(seals[i].x, seals[i].z, 1.88, '#9b8e79')
+      for (const [i, seal] of seals.entries()) {
+        const active = i === g.stage
+        const color = active ? '#ffc25e' : i < g.stage ? '#79f9e3' : '#beafa4'
+        const { x, z } = seal
+        if (active) {
+          diamond(x, z, 6, '#160f1c')
+          diamond(x, z, 5.25, color)
+          c.fillStyle = '#160f1c'
+        } else {
+          c.fillStyle = '#160f1c'
+          c.strokeStyle = color
+          c.lineWidth = 0.6
+          c.beginPath()
+          c.arc(x, z, 4.35, 0, Math.PI * 2)
+          c.fill()
+          c.stroke()
+          c.fillStyle = color
+        }
+        c.font = '9px Jersey'
+        c.fillText(String(i + 1), x, z + 0.1)
+      }
     }
-    diamond(g.target.x, g.target.z, full ? 3.2 : 3.5, '#ffb537')
-    diamond(g.target.x, g.target.z, 1.36, '#fffada')
+    if (!full || g.target !== g.rift) {
+      diamond(g.target.x, g.target.z, full ? 3.2 : 3.5, '#ffb537')
+      diamond(g.target.x, g.target.z, 1.36, '#fffada')
+    }
     c.fillStyle = '#ff4932'
     c.strokeStyle = '#2c101a'
     c.lineWidth = 0.25

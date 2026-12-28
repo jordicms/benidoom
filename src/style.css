@@ -529,25 +529,85 @@ input[type='checkbox'] {
   font-family: Jersey;
 }
 #map {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: min(5vw, 7.5vh, 80px);
   align-items: center;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 96vw;
-  max-width: 700px;
+  width: min(94vw, 133vh, 1360px);
+  max-width: none;
+  max-height: 94dvh;
 }
 #map h2 {
-  font-size: min(7vh, 10vw);
+  align-self: end;
+  font-size: min(7.7vh, 6vw, 92px);
   margin: 0;
+  white-space: nowrap;
 }
 #plan {
-  height: min(57vh, 86vw);
-  width: auto;
+  grid-column: 1;
+  grid-row: 1 / 5;
+  width: min(45vw, 68vh, 680px);
+  height: auto;
   background: #120f18;
   border: 2px solid #ad7b52;
 }
+.itinerary {
+  margin: 1.5vh 0 0;
+}
+#route {
+  list-style: none;
+  margin: 0 0 1.8vh;
+  padding: 0;
+  display: grid;
+  gap: min(1.4vh, 18px);
+  font:
+    min(4vh, 3.55vw, 47px) / 1 Jersey,
+    monospace;
+  color: #c7b5ac;
+  text-transform: uppercase;
+}
+#route li {
+  display: flex;
+  align-items: center;
+  gap: 0.52em;
+}
+#route span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.55em;
+  height: 1.55em;
+  border: 1px solid currentColor;
+  font-size: 0.78em;
+  padding-top: 0.05em;
+}
+#route [aria-current] {
+  color: var(--gold);
+}
+#route [aria-current] span {
+  background: var(--gold);
+  color: #211324;
+  border-color: var(--gold);
+}
+#route .sealed {
+  color: #71fbea;
+}
+#route .sealed::after {
+  content: '✓';
+  font: bold 0.62em sans-serif;
+}
+#route-hint {
+  max-width: 19em;
+  color: var(--paper);
+  line-height: 1.14;
+}
 .legend {
   display: flex;
-  gap: 0.95em;
+  flex-wrap: wrap;
+  gap: 0.72em;
   font-size: clamp(16px, 2.45vh, 25px);
 }
 .legend span:first-child {
@@ -560,8 +620,10 @@ input[type='checkbox'] {
   color: #ff7359;
 }
 #map button {
-  align-self: center;
+  align-self: start;
+  justify-self: start;
   margin: 0;
+  font-size: clamp(26px, 4.2vh, 52px);
 }
 .touch,
 body[data-input='touch'] .desktop,
@@ -880,8 +942,51 @@ body[data-input='touch'] #radar kbd {
     width: 95%;
   }
   #map {
-    top: 52%;
-    max-height: 87dvh;
+    display: flex;
+    top: 53%;
+    width: 96vw;
+    max-height: 86dvh;
+    gap: clamp(8px, 1.3vh, 16px);
+  }
+  #map h2 {
+    font-size: min(6.6vh, 10vw);
+  }
+  #plan {
+    width: min(85vw, 40vh, 540px);
+  }
+  #map h2,
+  #map button {
+    align-self: center;
+  }
+  .itinerary {
+    margin: 0;
+    width: min(86vw, 395px);
+  }
+  #route {
+    font-size: clamp(17px, 2.75vh, 31px);
+    gap: 0.16em;
+    margin: 0 0 0.45em;
+  }
+  #route-hint {
+    font-size: clamp(16px, 2.1vh, 21px);
+    max-width: none;
+  }
+  .legend {
+    justify-content: center;
+    font-size: clamp(15px, 2.1vh, 22px);
+  }
+}
+@media (max-height: 675px) and (orientation: portrait) {
+  #map {
+    top: 55%;
+    gap: 6px;
+    padding-block: 4px;
+  }
+  #plan {
+    width: min(85vw, 34vh);
+  }
+  #route-hint {
+    font-size: 15px;
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
@@ -975,7 +1080,7 @@ body[data-input='touch'] #radar kbd {
     line-height: 1.15;
   }
   #map {
-    width: 90vw;
+    width: min(94vw, 159vh);
   }
   #hud {
     font-size: 16px;
@@ -1001,7 +1106,8 @@ body[data-input='touch'] #radar kbd {
   }
   #map {
     max-height: 98vh;
-    gap: 6px;
+    row-gap: 6px;
+    column-gap: min(5vw, 11vh);
   }
 }
 @media (max-height: 350px) and (orientation: landscape) {
@@ -1020,9 +1126,6 @@ body[data-input='touch'] #radar kbd {
   }
   .panel button {
     min-height: 28px;
-  }
-  #plan {
-    height: 52vh;
   }
   #result h2 {
     margin: 0.06em 0 0.11em;

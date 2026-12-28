@@ -1,5 +1,5 @@
 import { radar } from './radar.js'
-import { angleDiff, direction, clamp } from './level.js'
+import { angleDiff, direction, clamp, seals, bossHome } from './level.js'
 import { monsters, weapons } from './game.js'
 
 const $ = (id) => document.getElementById(id)
@@ -238,6 +238,31 @@ export function hud(arena, art) {
     gun = gunView(art)
   const mini = $('radar').querySelector('canvas'),
     gems = Array.from($('gems').children)
+  const stops = [...seals, bossHome].map(({ name }, i) => {
+    const stop = document.createElement('li')
+    const marker = document.createElement('span')
+    marker.textContent = i < seals.length ? i + 1 : '◆'
+    stop.append(marker, name)
+    $('route').append(stop)
+    return stop
+  })
+  function plan(g) {
+    renderMap($('plan'), g, true)
+    stops.forEach((stop, i) => {
+      stop.classList.toggle('sealed', i < g.stage)
+      if (i === g.stage) stop.setAttribute('aria-current', 'step')
+      else stop.removeAttribute('aria-current')
+    })
+    const n = g.enemies.length
+    const hint = g.boss
+      ? 'Vuelve a Sant Tomàs y vence al Campanero.'
+      : g.rift.open
+        ? 'Dispara al núcleo para cerrar la brecha.'
+        : n === 1
+          ? 'Elimina al último guardián para exponer el núcleo.'
+          : 'Elimina a los ' + n + ' guardianes para exponer el núcleo.'
+    text('route-hint', hint)
+  }
   let message = '',
     expires = 0,
     nextMap = 0
@@ -308,6 +333,6 @@ export function hud(arena, art) {
       message = ''
       expires = 0
     },
-    plan: (g) => renderMap($('plan'), g, true),
+    plan,
   }
 }

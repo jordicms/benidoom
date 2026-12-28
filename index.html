@@ -153,7 +153,11 @@
     </section>
     <section id="map" class="screen panel" hidden>
       <h2>Casco urbano</h2>
-      <canvas id="plan" width="620" height="680" aria-label="Plano del casco y camino al objetivo"></canvas>
+      <canvas id="plan" width="786" height="930" aria-label="Plano del casco y camino al objetivo"></canvas>
+      <div class="itinerary">
+        <ol id="route" aria-label="Recorrido de la misión"></ol>
+        <p id="route-hint"></p>
+      </div>
       <div class="legend"><span>▲ Tú</span><span>◆ Objetivo</span><span>● Enemigos</span></div>
       <button data-action="resume"><svg><use href="#back"/></svg>Volver</button>
     </section>

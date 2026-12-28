@@ -22,10 +22,14 @@ Para llevarte el juego en un solo archivo, ejecuta `npm run portable`. Copia **B
 
 El combate y el cronómetro arrancan al dar el primer paso o disparar. Puedes mirar alrededor, abrir el plano y cambiar los ajustes antes de empezar.
 
+Pulsa **M** o toca el radar para detener el juego y consultar el recorrido. Los números corresponden a las tres brechas. El dorado señala la etapa actual y el turquesa, las que ya has completado. La línea discontinua guía hasta el objetivo evitando los edificios.
+
 1. **Carrer Sant Tomàs**. Sal de Mossén Oliver frente a la iglesia. Elimina a los guardianes. Cuando suene la campana, dispara al núcleo de la brecha.
 2. **Carrer el Trinquet**. Sigue el trazado amarillo del radar hacia el norte. Aprovecha la calle estrecha para alcanzar a varios enemigos con la escopeta.
 3. **Plaça de la Constitució**. Avanza por Bayer y rodea la iglesia. Muévete de lado para esquivar los proyectiles azules.
 4. **Sant Tomàs**. Vuelve al campanario. Las campanadas del jefe anuncian sus descargas. Al perder la mitad de la vida, invoca refuerzos.
+
+![Plano del sector con las tres brechas, la iglesia y la ruta al primer objetivo](docs/plano.jpg)
 
 Los botiquines, las corazas y los cartuchos se recogen al pasar sobre ellos. La pistola tiene munición infinita. En **Ajustes** puedes elegir Paseo, Arcade o Pesadilla, regular el audio y la sensibilidad, invertir el eje vertical, reducir el movimiento y cambiar la resolución. Los ajustes y la mejor puntuación de cada dificultad se guardan en el navegador cuando está disponible el almacenamiento local.
 
