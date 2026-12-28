@@ -14,10 +14,10 @@ const types = {
   mp3: 'audio/mpeg',
   txt: 'text/plain; charset=utf-8',
 }
-export function serve(port = 3000, host = '0.0.0.0') {
+export function serve(port = 3000, host = '0.0.0.0', basePath = '/') {
   const server = createServer(async (req, res) => {
     const pathname = req.url.split('?')[0]
-    const file = pathname === '/' ? 'index.html' : pathname.slice(1)
+    const file = pathname.startsWith(basePath) ? pathname.slice(basePath.length) || 'index.html' : ''
     if (!/^[\w-]+(?:\.[\w-]+)+$/.test(file) || !['HEAD', 'GET'].includes(req.method)) {
       res.writeHead(404).end()
       return
@@ -38,6 +38,6 @@ export function serve(port = 3000, host = '0.0.0.0') {
       res.writeHead(404).end()
     }
   })
-  return server.listen(port, host, () => console.log('BENIDOOM · http://' + host + ':' + server.address().port))
+  return server.listen(port, host, () => console.log('BENIDOOM · http://' + host + ':' + server.address().port + basePath))
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) serve(Number(process.env.PORT ?? 3000), process.env.HOST)

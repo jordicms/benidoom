@@ -68,6 +68,12 @@ npm run check
 
 Guarda el nuevo puntero en un commit de Benidoom tras verificar el recorrido. Los archivos generados viven en `.generated/` y `dist/`. El servidor sólo publica `dist/`.
 
+## Publicación en GitHub Pages
+
+Cada cambio en `main` inicia [Benidoom en GitHub Pages](https://github.com/jordicms/benidoom/actions/workflows/pages.yml). El flujo descarga la revisión fijada de `ciudad`, instala las dependencias con `npm ci`, prepara el casco y ejecuta `npm run check`. Las pruebas de navegador sirven el juego bajo `/benidoom/` para detectar rutas que solo funcionarían en la raíz del dominio.
+
+Si las pruebas pasan, se publica únicamente `dist/`. Para volver a desplegar la misma versión, abre el flujo en **Actions**, pulsa **Run workflow** y selecciona `main`. En **Settings → Pages**, la fuente de publicación debe ser **GitHub Actions**.
+
 ## Pruebas
 
 - `npm test` comprueba la extracción, el recorrido de los objetivos y los suministros, las colisiones, el daño y el reinicio. Un jugador simulado recorre la misión en cada dificultad usando los controles normales.

@@ -15,9 +15,12 @@ const executablePath = [
 ].find((path) => path && existsSync(path))
 if (!executablePath) throw Error('Indica la ruta de Chrome o Chromium mediante CHROME_PATH.')
 const browser = await chromium.launch({ executablePath, args: ['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] })
-const server = serve(0, '127.0.0.1')
+// Pages aloja el juego en una subcarpeta. Una referencia como /game.js debe fallar aquí.
+const basePath = '/benidoom/'
+const server = serve(0, '127.0.0.1', basePath)
 await once(server, 'listening')
-const host = 'http://127.0.0.1:' + server.address().port
+const origin = 'http://127.0.0.1:' + server.address().port
+const site = origin + basePath
 const errors = []
 
 function observeSound() {
@@ -56,7 +59,7 @@ async function open(hasTouch = false, offline = false) {
     await page.setContent(readFileSync('Benidoom.html', 'utf8'))
   } else {
     await page.addInitScript(observeSound)
-    await page.goto(host)
+    await page.goto(site)
   }
   await page.waitForSelector('#home-menu')
   const visible = (id) => page.waitForSelector('#' + id, { state: 'visible' })
@@ -202,9 +205,10 @@ async function touchOffline() {
 }
 
 try {
-  assert.equal((await fetch(host + '/.git/config')).status, 404)
-  assert.equal((await fetch(host + '/ciudad/data/benicassim.json')).status, 404)
-  const page = await fetch(host + '/', { headers: { 'accept-encoding': 'gzip' } })
+  assert.equal((await fetch(origin + '/game.js')).status, 404)
+  assert.equal((await fetch(site + '.git/config')).status, 404)
+  assert.equal((await fetch(site + 'ciudad/data/benicassim.json')).status, 404)
+  const page = await fetch(site, { headers: { 'accept-encoding': 'gzip' } })
   assert.equal(page.headers.get('content-encoding'), 'gzip')
   assert.match(await page.text(), /BENIDOOM/)
   await desktop()
