@@ -198,3 +198,31 @@ export function rift(frame) {
   }
   return g
 }
+
+// El borde oscuro permite ver el hueco entre dos proyectiles, incluso a contraluz.
+export function orb(frame, boss) {
+  const g = pixels(40, 40)
+  const { oval, poly, dot, line } = g
+  const [rim, shade, main, hot] = boss ? ['651123', 'cb210e', 'ff7c0c', 'ffdf32'] : ['242451', '005aba', '01bfef', '70fff1']
+  const step = Math.PI / 9
+  for (let i = 0; i < 9; i++) {
+    const a = step * (i * 2 + frame * 0.57)
+    const x = 19 + Math.cos(a) * 13,
+      y = 19 + Math.sin(a) * 13
+    const l = 15 + ((i * 3 + frame) % 5)
+    poly(rim, x - 3, y - 2, 19 + Math.cos(a + 0.28) * l, 19 + Math.sin(a + 0.28) * l, x + 3, y + 1)
+    dot(main, 19 + Math.cos(a + 0.21) * l, 19 + Math.sin(a + 0.21) * l)
+  }
+  oval(rim, 19, 19, 14, 14)
+  oval(shade, 19, 19, 12, 12)
+  oval(main, 19, 18, 10, 10)
+  oval(hot, 18, 18, 7, 8)
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * 2 * Math.PI + frame * 0.34
+    line(hot, 19 + Math.cos(a) * 6, 19 + Math.sin(a) * 6, 19 + Math.cos(a + 0.25) * 11, 19 + Math.sin(a + 0.25) * 11, 2)
+  }
+  oval('fffde1', 19, 19, 5, 5)
+  poly('ffffff', 19, 10, 21, 17, 27, 19, 21, 21, 19, 28, 17, 21, 11, 19, 17, 17)
+  g.outline(k)
+  return g
+}

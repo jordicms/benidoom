@@ -6,7 +6,7 @@ import { radial } from './materials.js'
 export async function loadArt() {
   const sheets = {}
   await Promise.all(
-    ['enemies', 'weapons', 'face', 'pickups', 'rift'].map(async (name) => {
+    ['enemies', 'weapons', 'face', 'pickups', 'rift', 'orbs'].map(async (name) => {
       const img = new Image()
       img.src = asset(name + '.png')
       await img.decode()
@@ -49,6 +49,7 @@ export function actors(view, art) {
     rand = random(328)
   const enemies = sheet(art.enemies, 10, 3),
     rift = sheet(art.rift, 8, 1),
+    orbs = sheet(art.orbs, 4, 2),
     pickups = sheet(art.pickups, 3, 1)
   const plane = new T.PlaneGeometry()
   const cards = pool(
@@ -240,6 +241,7 @@ export function actors(view, art) {
         waves.push({ ...p, age: 0 })
       }
     }
+    if (type === 'banish') debris(p, 32, [0xffd563, 0xfd3f0e, 0xfff3cd], 1.3)
     if (type === 'spark') debris(p, 8, [0xff9131, 0xfff476], 0.69)
   }
   function monster(e, t) {
@@ -316,10 +318,12 @@ export function actors(view, art) {
         near = d
         light.fire.value.set(o.x, o.z, 2.1)
       }
-      shine(o.x, o.y, o.z, o.radius * 9, color, 1)
-      for (let j = 0; j < 5; j++) {
-        const size = o.radius * (1 - j * 0.15)
-        shine(o.x - j * o.dx * 0.023, o.y, o.z - j * o.dz * 0.023, 3 * size, j === 0 ? 0xffffda : color, 1)
+      const diameter = o.radius * 2.7
+      card(o.boss ? 1 : 0, Math.floor(t * 13) % 4, orbs, o.x, o.y, o.z, diameter, diameter)
+      shine(o.x, o.y, o.z, o.radius * 6.2, color, 0.44)
+      for (let j = 1; j <= 3; j++) {
+        const size = o.radius * (1 - j * 0.18)
+        shine(o.x - j * o.dx * 0.023, o.y, o.z - j * o.dz * 0.023, 2.67 * size, color, 0.6)
       }
     }
     particles(dt)

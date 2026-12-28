@@ -176,6 +176,7 @@ a {
     linear-gradient(0deg, #080611eb, transparent 21%);
   transition: opacity 0.18s;
 }
+[data-screen='finale'] #curtain,
 [data-screen='play'] #curtain {
   opacity: 0;
 }
@@ -571,6 +572,7 @@ body[data-input='touch'] .touch {
   display: grid;
 }
 [data-screen='play'] #tools,
+[data-screen='finale'] #tools,
 [data-screen='loading'] #tools {
   display: none;
 }

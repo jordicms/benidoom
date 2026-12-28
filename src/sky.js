@@ -12,7 +12,7 @@ export function makeSky(scene) {
   noise.wrapS = noise.wrapT = T.RepeatWrapping
   noise.needsUpdate = true
   const sun = new T.Vector3(1, 0.54, 0.39).normalize()
-  const uniforms = { noise: { value: noise }, at: { value: 0 }, sun: { value: sun } }
+  const uniforms = { noise: { value: noise }, at: { value: 0 }, dawn: { value: 0 }, sun: { value: sun } }
   const sky = new T.Mesh(
     new T.SphereGeometry(160, 32, 12),
     new T.ShaderMaterial({
@@ -28,6 +28,7 @@ export function makeSky(scene) {
       fragmentShader: `
     uniform sampler2D noise;
     uniform vec3 sun;
+    uniform float dawn;
     uniform float at;
     varying vec3 ray;
     float n(vec2 p){return texture2D(noise,p/256.).r;}
@@ -61,6 +62,12 @@ export function makeSky(scene) {
       vec3 eclipse=mix(vec3(.087,.029,.064),vec3(.63,.087,.045),pow(min(1.,radius/.1),9.));
       col=mix(eclipse,col,smoothstep(.097,.101,radius));
       col=mix(col,vec3(.86,.34,.19),.54*(1.-smoothstep(.0,.12,h)));
+      if (dawn>0.) {
+        vec3 morning=mix(vec3(1.,.82,.58),vec3(.16,.56,.91),smoothstep(.0,.68,h));
+        morning=mix(morning,vec3(1.,.96,.89),edge*.64);
+        morning+=vec3(1.,.95,.68)*exp(-9.*radius);
+        col=mix(col,morning,smoothstep(.04,.98,dawn));
+      }
       gl_FragColor=vec4(col,1.);
     }`,
     })
@@ -105,8 +112,10 @@ export function makeSky(scene) {
   )
   ash.frustumCulled = false
   scene.add(ash)
-  return (camera, time) => {
+  return (camera, time, dawn) => {
     uniforms.at.value = time
+    uniforms.dawn.value = dawn
+    ash.visible = dawn < 0.75
     sky.position.copy(camera.position)
   }
 }

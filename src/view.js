@@ -51,10 +51,21 @@ export function createView(canvas, arena, arrays, textures) {
     camera.updateProjectionMatrix()
   }
   resize()
+  const earlySun = new T.Color(0xfde5c3),
+    pale = new T.Color(0xe4f6ff)
+  let skyMix = 0
   function draw(p, t) {
     camera.position.set(p.x, p.y ?? 1.66, p.z)
     camera.rotation.set(p.pitch ?? 0, -p.yaw, p.roll ?? 0, 'YXZ')
-    sky(camera, t)
+    const dawn = p.dawn ?? 0
+    if (dawn !== skyMix) {
+      skyMix = dawn
+      sun.color.setHex(0xffa756).lerp(earlySun, dawn)
+      fill.color.setHex(0xd6cbff).lerp(pale, dawn)
+      fill.intensity = 0.84 + dawn * 0.76
+      scene.fog.color.setHex(0xc15b52).lerp(pale, dawn)
+    }
+    sky(camera, t, dawn)
     // Three actualiza también las instancias al terminar el pase de sombras.
     if (renderer.info.render.frame > 1 && !renderer.shadowMap.needsUpdate) cull(camera)
     renderer.render(scene, camera)

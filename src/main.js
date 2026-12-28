@@ -60,6 +60,7 @@ let last = 0,
   coverClock = 0,
   lastPaint = 0,
   lastScroll = 0,
+  finale = 0,
   auto = 1,
   tapped = false
 const playing = () => screen === 'play'
@@ -77,7 +78,7 @@ function show(name) {
   tapped = false
   if (!playing()) {
     controls?.unlock()
-    if (name !== 'result') sound.pause()
+    if (name !== 'result' && name !== 'finale') sound.pause()
   }
   if (name === 'map') ui.plan(game)
   if (name === 'home-menu') {
@@ -178,6 +179,7 @@ function resume() {
   resize()
 }
 function begin() {
+  finale = 0
   game = new Game(arena, settings.difficulty, event)
   ui.clear()
   world.clear()
@@ -278,11 +280,15 @@ function cover() {
 
 function paintGame(dt) {
   const p = game.player,
-    t = game.elapsed + game.intro
+    t = game.elapsed + game.intro + finale
   const bob = settings.gentle ? 0 : Math.min(1, Math.hypot(p.vx, p.vz) / 6.7)
   const camera = {
     ...p,
-    y: 1.63 + 0.046 * Math.cos(p.walk) * bob,
+    y:
+      1.63 +
+      0.046 * Math.cos(p.walk) * bob -
+      (game.state === 'lost' && !settings.gentle ? Math.min(1, finale * finale * 4) : 0),
+    dawn: game.state === 'won' ? Math.min(1, finale) : 0,
     pitch: p.pitch + (settings.gentle ? 0 : p.kick * 0.039),
     roll: settings.gentle ? 0 : 0.006 * Math.sin(p.walk * 0.5) * bob,
   }
@@ -292,6 +298,15 @@ function paintGame(dt) {
 }
 
 let frameHistory = []
+// El desenlace no añade tiempo ni puntos. Mientras caen los últimos restos
+// de armadura se disipa el eclipse y vuelve la luz al casco.
+function finishFrame(dt) {
+  finale += dt
+  game.player.kick *= Math.exp(-dt * 12)
+  paintGame(dt)
+  if (finale >= (game.state === 'won' ? 1.1 : 0.54)) end()
+}
+
 function tick(now) {
   const dt = clamp((now - last) / 1000, 0, 0.25)
   last = now
@@ -313,7 +328,9 @@ function tick(now) {
       }
     }
     paintGame(dt)
-    if (game.state !== 'play') end()
+    if (game.state !== 'play') show('finale')
+  } else if (screen === 'finale') {
+    finishFrame(dt)
   } else if (screen === 'home-menu' && !settings.gentle && !view.software && now - lastPaint > 33) {
     coverClock += Math.min(0.06, (now - lastPaint) / 1000)
     lastPaint = now

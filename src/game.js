@@ -263,8 +263,10 @@ export class Game {
           continue
         }
         e.awake = true
-        if (e.hp <= 0) this.destroy(e)
-        else if (e.type !== 2 && power > 30) {
+        if (e.hp <= 0) {
+          this.destroy(e)
+          if (this.state === 'won') break
+        } else if (e.type !== 2 && power > 30) {
           e.stagger = 0.155
           this.arena.move(e, Math.sin(p.yaw) * 0.42, -Math.cos(p.yaw) * 0.42)
         }
@@ -281,6 +283,8 @@ export class Game {
     this.nextGuidance = 0
     if (e.type === 2) {
       this.state = 'won'
+      for (const guard of this.enemies) this.emit('banish', guard)
+      this.enemies = []
       this.orbs = []
       this.score += Math.max(0, 2000 - Math.floor(this.elapsed) * 8) + this.player.health * 5
       this.emit('won')

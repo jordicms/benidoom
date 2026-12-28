@@ -6,7 +6,7 @@ export const seals = [
   { x: -928.7, z: -327.4, name: 'El Trinquet' },
   { x: -917.4, z: -251.2, name: 'Plaça de la Constitució' },
 ]
-export const bossHome = { x: -969, z: -249.6, name: 'El Campanero' }
+export const bossHome = { x: -972, z: -244.5, name: 'El Campanero' }
 
 // Cercos visibles en las salidas del sector. Los extremos se empotran en la manzana.
 export const exits = [
