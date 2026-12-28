@@ -132,6 +132,37 @@ async function desktop() {
   console.log('✓ Menús, opciones, sonido, ratón, teclado, plano, pausa y reinicio')
 }
 
+async function withoutPointerLock() {
+  const { page, visible, act, status, press } = await open()
+  await page.evaluate(() => {
+    document.getElementById('city').requestPointerLock = undefined
+  })
+  await act('start')
+  await visible('stop')
+  await page.waitForFunction(() => document.getElementById('tutorial').textContent.includes('botón derecho'))
+  const orientation = await page.evaluate(() => document.getElementById('arrow').style.transform)
+  await page.keyboard.down('ArrowLeft')
+  await page.waitForFunction((initial) => document.getElementById('arrow').style.transform !== initial, orientation)
+  await page.keyboard.up('ArrowLeft')
+  const turned = await page.evaluate(() => document.getElementById('arrow').style.transform)
+  await page.mouse.move(350, 240)
+  await page.mouse.down({ button: 'right' })
+  await page.mouse.move(445, 240)
+  await page.waitForFunction((initial) => document.getElementById('arrow').style.transform !== initial, turned)
+  await status('20 cartuchos')
+  await page.mouse.down({ button: 'left' })
+  await page.mouse.up({ button: 'left' })
+  await status('19 cartuchos')
+  await page.mouse.up({ button: 'right' })
+  await act('pause')
+  await visible('paused')
+  await act('resume')
+  await press('Space')
+  await visible('hud')
+  await page.close()
+  console.log('✓ Giro antes de combatir y disparo al arrastrar sin captura del ratón')
+}
+
 async function touchOffline() {
   const { page, visible, act, status } = await open(true, true)
   await act('start')
@@ -172,6 +203,7 @@ try {
   assert.equal(page.headers.get('content-encoding'), 'gzip')
   assert.match(await page.text(), /BENIDOOM/)
   await desktop()
+  await withoutPointerLock()
   await touchOffline()
   assert.deepEqual(errors, [])
 } finally {

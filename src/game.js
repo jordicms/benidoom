@@ -24,6 +24,11 @@ const alive = (o) => o.hp > 0
 function motion(p, yaw, speed) {
   return { x: p.x + Math.sin(yaw) * speed, z: p.z - Math.cos(yaw) * speed }
 }
+function aimAndRecover(p, dt, turn = 0) {
+  p.yaw = angleDiff(p.yaw + turn * dt * 2.27)
+  for (const key of ['cool', 'hurt', 'boost', 'switching', 'hit']) p[key] = Math.max(0, p[key] - dt)
+  p.kick *= Math.exp(-dt * 12)
+}
 function separate(arena, a, b, factor) {
   const d = distance(a, b),
     r = a.radius + b.radius
@@ -110,15 +115,16 @@ export class Game {
   // Los movimientos largos se integran en pasos pequeños incluso si el navegador
   // tarda en dibujar un cuadro. Ningún reloj de combate depende de setTimeout.
   advance(dt, keys = {}) {
+    let remaining = Math.min(dt, 0.25)
     // Deja al jugador orientarse, mirar el plano y ajustar el ratón sin recibir daño.
     if (this.ready) {
       if (!keys.forward && !keys.right && !keys.fire) {
-        this.intro += dt
+        this.intro += remaining
+        aimAndRecover(this.player, remaining, keys.turn)
         return
       }
       this.ready = false
     }
-    let remaining = Math.min(dt, 0.25)
     while (remaining > 1e-7 && this.state === 'play') {
       const t = Math.min(remaining, 1 / 60)
       this.step(t, keys)
@@ -129,13 +135,11 @@ export class Game {
   step(dt, keys) {
     this.elapsed += dt
     const p = this.player
-    for (const key of ['cool', 'hurt', 'boost', 'switching', 'hit']) p[key] = Math.max(0, p[key] - dt)
-    p.kick *= Math.exp(-dt * 12)
+    aimAndRecover(p, dt, keys.turn)
     if (this.rift) this.rift.flash = Math.max(0, this.rift.flash - dt)
     const forward = keys.forward || 0,
       right = keys.right || 0
     const speed = (keys.run ? 9.8 : 6.65) / Math.max(1, Math.hypot(forward, right))
-    p.yaw = angleDiff(p.yaw + (keys.turn || 0) * dt * 2.27)
     const s = Math.sin(p.yaw),
       c = Math.cos(p.yaw)
     const a = 1 - Math.exp(-dt * 22)

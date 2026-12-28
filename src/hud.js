@@ -245,20 +245,21 @@ export function hud(arena, art) {
     message = msg
     expires = g.elapsed + time
   }
-  function update(g, settings, touch) {
+  function update(g, settings, touch, locked, assisted) {
     const p = g.player,
       r = g.rift,
-      t = g.elapsed
+      t = g.elapsed,
+      clock = t + g.intro
     status(g)
-    gun.draw(p, t + g.intro, settings.gentle, g.targets(touch).length > 0)
-    if (t >= nextMap || t < nextMap - 0.12) {
+    gun.draw(p, clock, settings.gentle, g.targets(assisted).length > 0)
+    if (clock >= nextMap || clock < nextMap - 0.12) {
       renderMap(mini, g)
       const location = arena
         .streetName(p)
         .replace(/^Carrer /, 'C. ')
         .replace(/^Plaça /, 'Pl. ')
       text('street', location)
-      nextMap = t + 0.081
+      nextMap = clock + 0.081
     }
     for (let i = 0; i < 3; i++) gems[i].classList.toggle('closed', i < g.stage)
     text('objective', 'Brechas ' + g.stage + '/3')
@@ -284,12 +285,15 @@ export function hud(arena, art) {
     const a = angleDiff(direction(p, g.waypoint) - p.yaw)
     $('arrow').style.transform = 'rotate(' + a + 'rad)'
     text('range', Math.ceil(g.distance) + ' m')
+    $('stop').hidden = locked && !touch
     text(
       'tutorial',
       t < 6 && !g.shots
         ? touch
           ? 'Arrastra para apuntar · Mantén la mira para disparar'
-          : 'WASD  Mover   ·   Clic  Disparar   ·   M  Plano   ·   Esc  Pausa'
+          : locked
+            ? 'WASD  Mover   ·   Clic  Disparar   ·   M  Plano   ·   Esc  Pausa'
+            : 'WASD  Mover   ·   Arrastra con el botón derecho para apuntar   ·   Clic  Disparar'
         : ''
     )
   }

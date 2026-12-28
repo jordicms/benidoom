@@ -93,6 +93,24 @@ test('se puede mirar alrededor antes de combatir y el primer disparo responde al
   assert.ok(game.player.x > start.x)
 })
 
+test('girar con las flechas y preparar la pistola no activa la oleada', () => {
+  const game = new Game(arena)
+  game.equip(1)
+  game.advance(0.25, { turn: 1 })
+  assert.ok(game.player.yaw > start.yaw)
+  assert.equal(game.player.switching, 0)
+  assert.equal(game.player.cool, 0)
+  game.advance(0.25, { turn: -1 })
+  assert.ok(Math.abs(game.player.yaw - start.yaw) < 1e-6)
+  assert.equal(game.elapsed, 0)
+  assert.equal(game.ready, true)
+  assert.ok(game.enemies.every((e) => !e.awake))
+  game.advance(1 / 60, { fire: true })
+  assert.equal(game.shots, 1)
+  assert.equal(game.hits, 1)
+  assert.equal(game.player.shells, 20)
+})
+
 test('la pistola sirve de reserva y recoger cartuchos permite volver a la escopeta', () => {
   const g = new Game(arena)
   const p = g.player

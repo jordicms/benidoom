@@ -701,7 +701,6 @@ body[data-input='touch'] .touch {
   position: absolute;
   top: var(--gap);
   right: calc(var(--gap) + max(108px, min(13vw, 20vh, 190px)) + 9px);
-  display: none;
 }
 #status {
   position: absolute;
@@ -725,6 +724,9 @@ body[data-input='touch'] .touch {
 }
 #tutorial {
   bottom: max(17%, calc(min(92vw, 111vh, 1200px) * 0.136));
+  width: max-content;
+  max-width: 90%;
+  white-space: normal;
   padding: 0.18em 0.55em;
   font-size: 0.86em;
   letter-spacing: 0.03em;
@@ -736,9 +738,6 @@ body[data-input='touch'] .touch {
 }
 body[data-input='touch'] #radar kbd {
   display: none;
-}
-body[data-input='touch'] #stop {
-  display: grid;
 }
 #joystick,
 #shoot,
@@ -874,9 +873,6 @@ body[data-input='touch'] #stop {
   }
   #tutorial {
     bottom: 10%;
-    white-space: normal;
-    width: max-content;
-    max-width: 90%;
   }
   #notice {
     font-size: 1.18em;

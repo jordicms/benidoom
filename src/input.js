@@ -10,9 +10,12 @@ export function inputs(canvas, settings, actions) {
     x = 0,
     y = 0,
     down = false,
+    keyboardAim = false,
     wasLocked = false
   const locked = () => document.pointerLockElement === canvas
+  const assisted = () => keyboardAim || actions.touch() || !locked()
   function rotate(dx, dy, touch = false) {
+    if (dx || dy) keyboardAim = false
     const scale = (touch ? 4.05 / Math.max(350, innerWidth) : 0.00255) * settings.sensitivity
     actions.look(dx * scale, -dy * scale * (settings.invert ? -1 : 1) * (touch ? 0.42 : 0.72))
   }
@@ -62,6 +65,7 @@ export function inputs(canvas, settings, actions) {
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft'].includes(c)) e.preventDefault()
     if (e.repeat) return
     keys.add(c)
+    if (c === 'ArrowLeft' || c === 'ArrowRight') keyboardAim = true
     if (c === 'Escape' || c === 'KeyP') actions.pause()
     if (c === 'Digit1' || c === 'Digit2') actions.equip(c === 'Digit2' ? 1 : 0)
     if (c === 'Space') actions.tap()
@@ -92,15 +96,21 @@ export function inputs(canvas, settings, actions) {
       canvas.setPointerCapture(e.pointerId)
       return
     }
-    if (e.button === 0) {
-      down = true
-      actions.tap()
-    }
     if (!locked()) {
       pointers.set(e.pointerId, { role: 'mouse', x: e.clientX, y: e.clientY })
-      if (e.button === 0) lock()
-      else canvas.setPointerCapture(e.pointerId)
+      canvas.setPointerCapture(e.pointerId)
     }
+  })
+  // Con la captura bloqueada, el botón derecho puede seguir pulsado para
+  // apuntar. El segundo botón produce mousedown pero no otro pointerdown.
+  canvas.addEventListener('mousedown', (e) => {
+    if (!actions.playing() || actions.touch() || e.button !== 0) return
+    down = true
+    actions.tap()
+    if (!(e.buttons & 2)) lock()
+  })
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) down = false
   })
   for (const name of ['joystick', 'shoot', 'swap']) {
     const el = document.getElementById(name)
@@ -143,7 +153,7 @@ export function inputs(canvas, settings, actions) {
     pt.y = e.clientY
   })
   function up(e) {
-    if (e.pointerType === 'mouse' && e.button === 0) down = false
+    if (e.pointerType === 'mouse') down = false
     if (e.pointerId === stickId) {
       stickId = undefined
       right = forward = 0
@@ -163,8 +173,8 @@ export function inputs(canvas, settings, actions) {
       turn: turning,
       run: held('ShiftLeft') || held('ShiftRight') || Math.hypot(forward, right) > 0.97,
       fire: down || held('Space') || Array.from(pointers.values()).some((p) => p.role === 'shoot'),
-      assist: actions.touch() || !locked(),
+      assist: assisted(),
     }
   }
-  return { read, reset, lock, unlock, locked }
+  return { read, reset, lock, unlock, locked, assisted }
 }

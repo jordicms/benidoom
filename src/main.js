@@ -294,7 +294,7 @@ function paintGame(dt) {
   }
   world.render(game, camera, t, dt)
   view.draw(camera, t)
-  ui.update(game, settings, touch())
+  ui.update(game, settings, touch(), controls.locked(), controls.assisted())
 }
 
 let frameHistory = []
