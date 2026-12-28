@@ -1,10 +1,12 @@
 # Benidoom · La última campanada
 
+**[Jugar en el navegador](https://jordicms.github.io/benidoom/)** · [Estado de la publicación](https://github.com/jordicms/benidoom/actions/workflows/pages.yml)
+
 Una partida de acción en primera persona por el casco urbano de **Benicàssim**. Un eclipse se ha quedado clavado sobre el campanario. Limpia las calles, cierra tres brechas y regresa a Sant Tomàs para enfrentarte al Campanero.
 
 ![Vista de la iglesia desde el carrer de Mossén Oliver con los guardianes y la escopeta](docs/casco.jpg)
 
-## Jugar
+## Jugar en local
 
 Necesitas Git, Node.js 22.12 o posterior, npm y un navegador moderno con WebGL 2. La primera preparación requiere conexión a Internet.
 
