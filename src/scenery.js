@@ -218,6 +218,11 @@ export function buildScenery(scene, arena, arrays, city) {
     box(...arrays.detail.subarray(i + 1, i + map.stride))
   }
   for (const [type, ...args] of map.solids) ({ box, tube, ball })[type](...args)
+  const m = map.mural
+  const painting = facet(scene, new T.PlaneGeometry(m.w, m.h), city('mural', undefined, false), false)
+  painting.position.set(m.x, m.y, m.z)
+  painting.rotation.y = m.angle
+  painting.material.side = T.FrontSide
   for (const [text, x, y, z, angle, w, h, bg, fg] of map.signs) {
     const label = paint(768, 96, (c, sx, sy) => {
       if (bg) {

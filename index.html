@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#160f19">
-  <meta name="description" content="Un eclipse sobre Benicàssim. Recorre el casco urbano, cierra las tres brechas y sobrevive al Campanero.">
-  <title>BENIDOOM · La última campanada</title>
+  <meta name="description" content="Viernes de tardeo en Benicàssim. Defiende el corazón de la plaza de los trasgos en patinete, esquiva las jarras de Don Litrona y cierra las brechas de Sant Tomàs.">
+  <title>BENIDOOM · Viernes de tardeo</title>
   <link rel="icon" type="image/png" href="./icon.png">
   <link rel="preload" href="./jersey-10.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
@@ -27,6 +27,8 @@
     <symbol id="home" viewBox="0 0 24 24"><path d="M10 2h4v2h2v2h2v2h2v2h2v3h-3v8h-5v-7h-4v7H5v-8H2v-3h2V8h2V6h2V4h2z"/></symbol>
     <symbol id="crosshair" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 0h2v3h4v2h2v2h2v4h3v2h-3v4h-2v2h-2v2h-4v3h-2v-3H7v-2H5v-2H3v-4H0v-2h3V7h2V5h2V3h4zm0 5H8v2H6v4h2v2H6v4h2v1h3v-2h2v2h3v-1h2v-4h-2v-2h2V7h-2V5h-3v3h-2zm0 6h2v2h-2z"/></symbol>
     <symbol id="skull" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 2h12v2h3v3h2v7h-2v3h-4v5h-3v-4h-1v4h-2v-4h-1v4H7v-5H3v-3H1V7h2V4h3zm-1 7v5h5v-3H8V9zm14 0h-3v2h-2v3h5zm-8 5v2h2v-2z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M2 3h4v4H2zm7 0h13v4H9zM2 10h4v4H2zm7 0h13v4H9zM2 17h4v4H2zm7 0h13v4H9z"/></symbol>
+    <symbol id="cardio" viewBox="0 0 24 24"><path d="M4 3h6v2h4V3h6v2h2v8h-2v2h-2v2h-2v2h-2v2h-4v-2H8v-2H6v-2H4v-2H2V5h2z"/></symbol>
   </svg>
 
   <canvas id="city" aria-label="Casco urbano de Benicàssim en tres dimensiones"></canvas>
@@ -49,10 +51,11 @@
     <section id="home-menu" class="screen menu" hidden>
       <div class="brand">
         <h1><img src="./title.png" alt="Benidoom"></h1>
-        <div class="subtitle">La última campanada</div>
+        <div class="subtitle" id="subtitle">Viernes de tardeo</div>
       </div>
       <nav aria-label="Menú principal">
         <button class="action" data-action="start"><svg><use href="#play"/></svg>Jugar<kbd><svg><use href="#enter"/></svg></kbd></button>
+        <button data-action="levels"><svg><use href="#list"/></svg>Niveles</button>
         <button data-action="controls"><svg><use href="#controller"/></svg>Controles</button>
         <button data-action="options"><svg><use href="#gear"/></svg>Ajustes</button>
       </nav>
@@ -61,6 +64,15 @@
       <span><svg><use href="#pin"/></svg>Benicàssim <b>/</b> Casco urbano</span>
       <button data-action="credits">Créditos</button>
     </footer>
+    <section id="levels" class="screen panel" hidden>
+      <h2>Niveles</h2>
+      <nav aria-label="Elegir nivel">
+        <button data-level="plaza"><canvas width="112" height="112" aria-hidden="true"></canvas><span><small>Nivel 01 · Plaça de la Constitució</small>Viernes de tardeo<em>Defiende el corazón de la plaza.</em></span></button>
+        <button data-level="casco"><canvas width="112" height="112" aria-hidden="true"></canvas><span><small>Nivel 02 · Sant Tomàs</small>La última campanada<em>Cierra las brechas y vence al Campanero.</em></span></button>
+        <button data-level="duelo"><canvas width="112" height="112" aria-hidden="true"></canvas><span><small>Duelo · Jefe del nivel 01</small>Don Litrona<em>Ve directo a la última ronda.</em></span></button>
+      </nav>
+      <button data-action="back"><svg><use href="#back"/></svg>Volver</button>
+    </section>
     <section id="paused" class="screen menu" hidden>
       <h2>Pausa</h2>
       <nav aria-label="Pausa">
@@ -73,7 +85,7 @@
     </section>
     <section id="controls" class="screen panel" hidden>
       <h2>Controles</h2>
-      <p>Derrota a los guardianes y dispara al núcleo de cada brecha. Después vuelve a Sant Tomàs para acabar con el Campanero.</p>
+      <p id="instructions">Protege el corazón de los trasgos en patinete. Esquiva las jarras de los padres y acaba con Don Litrona.</p>
       <dl class="bindings desktop">
         <dt>Moverse</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd>
         <dt>Apuntar</dt><dd>Ratón o <kbd>←</kbd><kbd>→</kbd></dd>
@@ -108,7 +120,7 @@
     </section>
     <section id="credits" class="screen panel" hidden>
       <h2>Créditos</h2>
-      <p>Benidoom · La última campanada<br>Un juego de ficción en el centro de Benicàssim.</p>
+      <p>Benidoom · Viernes de tardeo<br>Un juego de ficción en el centro de Benicàssim.</p>
       <p>Escenario adaptado de <a href="https://github.com/jordicms/gtaksim/tree/2864601d8e660ef60b9887d7e691b208cbb411a3" target="_blank" rel="noopener">Brisa · Benicàssim</a>, de jordicms. Calles y edificios a partir de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y sus colaboradores</a> y la <a href="https://www.catastro.hacienda.gob.es/esp/inspire.asp" target="_blank" rel="noopener">Dirección General del Catastro</a>.</p>
       <p>Gráficos con <a href="./three.txt" target="_blank">Three.js</a>. Tipografías <a href="./jersey-10.txt" target="_blank">Jersey 10</a> y <a href="./barlow-condensed.txt" target="_blank">Barlow Condensed</a>. Arte de píxel original y audio creado con Sound.</p>
       <p class="hint">Los negocios y edificios sirven de referencia geográfica. Las situaciones y los personajes son imaginarios.</p>
@@ -126,7 +138,8 @@
       </div>
       <p id="best"></p>
       <nav aria-label="Fin de partida">
-        <button class="action" data-action="restart"><svg><use href="#reload"/></svg>Otra partida</button>
+        <button class="action" data-action="next" hidden><svg><use href="#play"/></svg>Siguiente nivel</button>
+        <button class="action" data-action="restart"><svg><use href="#reload"/></svg>Repetir nivel</button>
         <button data-action="menu"><svg><use href="#home"/></svg>Menú principal</button>
       </nav>
     </section>
@@ -134,9 +147,11 @@
       <div class="mission">
         <div class="progress"><div id="gems"><i></i><i></i><i></i></div><b id="objective"></b></div>
         <div id="goal"></div>
+        <div id="defense" hidden><svg><use href="#cardio"/></svg><span><i></i></span><b id="heart-hp"></b></div>
       </div>
       <div id="heading"><span id="arrow">▲</span><span id="range"></span></div>
-      <div id="boss" hidden><div id="boss-name">El Campanero</div><div id="life"><i></i></div></div>
+      <div id="boss" hidden><div id="boss-name"></div><div id="life"><i></i></div></div>
+      <div id="briefing" hidden><b id="when"></b><span id="premise"></span></div>
       <div id="locator">
         <button id="radar" data-action="map" aria-label="Abrir plano"><canvas width="170" height="152"></canvas><kbd>M</kbd></button>
         <span id="street"></span>

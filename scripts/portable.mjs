@@ -12,7 +12,7 @@ const types = {
 }
 const url = async (name) => 'data:' + types[extname(name)] + ';base64,' + (await readFile('dist/' + name)).toString('base64')
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script')
-let html = await load('index.html'),
+let html = (await load('index.html')).replace(/\?v=[0-9a-f]{12}(?=")/g, ''),
   css = await load('style.css')
 let media = ''
 const licenses = {}

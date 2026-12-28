@@ -2,11 +2,12 @@ import { copyFile, mkdir, readFile, writeFile, stat, readdir } from 'node:fs/pro
 import { existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { gzipSync } from 'node:zlib'
+import { hash } from 'node:crypto'
 
 const city = '.generated'
 const stamp = city + '/revision'
 const out = 'dist'
-const maps = ['casco.bin.gz', 'town.webp', 'carpentry.webp', 'gallery.webp', 'skin.webp', 'shops.webp']
+const maps = ['casco.bin.gz', 'town.webp', 'carpentry.webp', 'gallery.webp', 'skin.webp', 'shops.webp', 'mural.webp']
 
 function revision() {
   return execFileSync('git', ['ls-files', '-s', '--', 'ciudad'], { encoding: 'utf8' }).split(' ')[1]
@@ -38,11 +39,21 @@ for (const [family, weight] of [
   await copy(pkg + '/LICENSE', family + '.txt')
 }
 await copy('node_modules/three/LICENSE', 'three.txt')
-await copy('index.html')
 await copy('src/style.css')
+// Pages conserva los archivos en caché. Los gráficos y el sector antiguos
+// no son compatibles con una versión que añada filas o campos al mapa.
+async function versioned(name) {
+  const digest = hash('sha256', await readFile(out + '/' + name), 'hex').slice(0, 12)
+  return './' + name + '?v=' + digest
+}
+const resources = {}
+for (const name of (await readdir(out)).sort()) {
+  if (/\.(png|webp|mp3|bin\.gz)$/.test(name)) resources[name] = await versioned(name)
+}
 await build({
   entryPoints: ['src/main.js'],
   bundle: true,
+  define: { BENIDOOM_ASSETS: JSON.stringify(resources) },
   format: 'esm',
   target: 'es2022',
   minify: true,
@@ -50,6 +61,11 @@ await build({
   legalComments: 'inline',
   logLevel: 'info',
 })
+let html = await readFile('index.html', 'utf8')
+for (const name of ['game.js', 'style.css', 'title.png', 'icon.png']) {
+  html = html.replaceAll('./' + name, await versioned(name))
+}
+await writeFile(out + '/index.html', html)
 for (const file of ['index.html', 'game.js', 'style.css']) {
   await writeFile(out + '/' + file + '.gz', gzipSync(await readFile(out + '/' + file)))
 }

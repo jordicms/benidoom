@@ -14,6 +14,9 @@ import { litoral } from '../ciudad/src/litoral.js'
 import { plaza, planters } from '../ciudad/src/town.js'
 import { arbolado } from '../ciudad/src/arboladoCasco.js'
 import { civicCentre } from '../ciudad/src/civicView.js'
+import { bayerPlan } from '../ciudad/src/bayer.js'
+import { bayerView } from '../ciudad/src/bayerView.js'
+import { offset } from '../ciudad/src/ratlla.js'
 import { box, ball, tube, Surface } from '../ciudad/src/art.js'
 import { makeTiles } from '../ciudad/src/parcelasA/azulejos.js'
 import { artwork, thumbnailColumns, thumbnailRows } from '../ciudad/src/shopStyle.js'
@@ -30,7 +33,7 @@ const inZone = ([x, z], extra = 0) => x > -1005 - extra && x < -892 + extra && z
 const level = () => 0 // La altura de las fachadas se conserva, la calzada se nivela para el combate.
 const glb = async (name) => new Uint8Array(await readFile('ciudad/assets/' + name + '.glb')).buffer
 
-function civic() {
+function civic(map) {
   const signs = [],
     solids = [],
     glass = new Surface()
@@ -68,7 +71,39 @@ function civic() {
       if (inZone([x, z])) signs.push([text, x, y, z, ...args])
     },
   })
-  return { signs, solids, glass: glass.geometry() }
+  // Bayer dibuja la tapia, las terrazas y los rótulos salientes en una
+  // pasada separada de las fachadas. Conservamos su sistema local de ejes.
+  const obstacles = []
+  let mural
+  bayerView({
+    plan: bayerPlan(map, obstacles, []),
+    height: level,
+    paving: new Surface(),
+    asphalt: new Surface(),
+    paint: new Surface(),
+    lights: [],
+    plants: { Seto: ball, Flor: ball },
+    glass: box,
+    pine() {},
+    palm() {},
+    local(origin, shape, color, dx, dz, y, w, h, d, rot = 0, rx, rz) {
+      if (!inZone(origin)) return
+      const [x, z, angle] = offset(origin, dx, dz)
+      batch.add(shape, color, x, y, z, w, h, d, angle + rot, rx, rz)
+    },
+    letter(text, [x, z, angle], y, w, h, rot, bg, fg) {
+      if (inZone([x, z])) signs.push([text, x, y, z, angle + rot, w, h, bg, fg])
+    },
+    paintedWall(draw, [x, z, angle], y, w, h, pixels) {
+      if (!inZone([x, z])) return
+      const image = createCanvas(pixels, Math.round((pixels * h) / w))
+      draw(image.getContext('2d'), pixels, image.height)
+      mural = { image, frame: { x, y, z, angle, w, h } }
+    },
+  })
+  if (!mural) throw Error('Falta el mural frente al Teatre Municipal en el sector de Bayer')
+  const furniture = obstacles.filter(({ p }) => p.some((u) => inZone(u))).map(({ p }) => p)
+  return { signs, solids, glass: glass.geometry(), mural, furniture }
 }
 
 // Brisa reúne todos los comercios del municipio en una segunda página de UV.
@@ -108,7 +143,7 @@ function localShops(uv) {
   }
 }
 
-async function atlases(labels, gallery) {
+async function atlases(labels, gallery, mural) {
   // El mismo código de dibujo que usa Brisa, sin necesidad de arrancar un navegador.
   globalThis.document = { createElement: () => createCanvas(1, 1) }
   try {
@@ -117,6 +152,7 @@ async function atlases(labels, gallery) {
       skin: () => residentialAtlas(true),
       shops: () => storefrontAtlas(catalog, true),
       gallery,
+      mural: () => mural,
       carpentry: makeTiles,
     })) {
       const { image } = draw()
@@ -140,7 +176,7 @@ export async function extract(revision) {
   const { props } = await litoral(await glb('Litoral'))
   const [, [x, z], yaw] = visits[5]
   const church = model(5).geometry.rotateY(yaw).translate(x, 0, z)
-  const { signs, solids, glass } = civic()
+  const { signs, solids, glass, mural, furniture } = civic(map)
 
   const arrays = []
   function mesh(name, attributes) {
@@ -159,6 +195,8 @@ export async function extract(revision) {
     planters,
     signs,
     solids,
+    mural: mural.frame,
+    furniture,
     buildings: near.filter((b) => !suspended(b) && !openCourt(b)).map((b) => b.p),
     streets: map.roads
       .filter((r) => r.p.some((p) => inZone(p, 35)) && !['steps', 'path', 'footway'].includes(r.kind))
@@ -179,6 +217,6 @@ export async function extract(revision) {
   console.log(
     near.length + ' volúmenes · ' + parts.length / STRIDE + ' detalles · ' + Math.round(pack.length / 1024) + ' KiB'
   )
-  await atlases(labels, gallery)
+  await atlases(labels, gallery, mural)
   await writeFile(base + '/revision', revision)
 }

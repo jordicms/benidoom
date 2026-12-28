@@ -39,7 +39,7 @@ export function createView(canvas, arena, arrays, textures) {
     textures.gallery.anisotropy = 1
   }
   const cull = visibleParts(scene, software)
-  function resize(quality = 1, adaptive = false) {
+  function resize(quality = 1, adaptive = false, plaza = false) {
     const w = innerWidth,
       h = innerHeight
     const budget = software && adaptive ? 118000 : 1760000
@@ -48,6 +48,9 @@ export function createView(canvas, arena, arrays, textures) {
     renderer.setSize(Math.round(w * scale), Math.round(h * scale), false)
     camera.aspect = w / h
     camera.fov = camera.aspect < 1 ? 79 : 66
+    // Mantener al menos 56 grados de visión horizontal en la defensa.
+    if (plaza && camera.aspect < 1)
+      camera.fov = Math.min(106, Math.max(79, (360 / Math.PI) * Math.atan(0.54 / camera.aspect)))
     camera.updateProjectionMatrix()
   }
   resize()
@@ -65,7 +68,7 @@ export function createView(canvas, arena, arrays, textures) {
       fill.intensity = 0.84 + dawn * 0.76
       scene.fog.color.setHex(0xc15b52).lerp(pale, dawn)
     }
-    sky(camera, t, dawn)
+    sky(camera, t, dawn, p.sunset)
     // Three actualiza también las instancias al terminar el pase de sombras.
     if (renderer.info.render.frame > 1 && !renderer.shadowMap.needsUpdate) cull(camera)
     renderer.render(scene, camera)

@@ -1,5 +1,19 @@
 import { navigation } from './arena.js'
 import { angleDiff, bossHome, clamp, direction, distance, random, seals, start, supplies, waves } from './level.js'
+import {
+  TRASGO,
+  PADRE,
+  LITRONA,
+  plazaStart,
+  duelStart,
+  plazaSupplies,
+  startPlaza,
+  tickPlaza,
+  strikeHeart,
+  drink,
+  throwBeer,
+  toastDuration,
+} from './tardeo.js'
 
 export const weapons = [
   { name: 'Escopeta', cycle: 0.68, damage: 108, reach: 47, spread: 0.066 },
@@ -8,7 +22,10 @@ export const weapons = [
 export const monsters = [
   { name: 'Cornudo', hp: 78, height: 2.55, radius: 0.48, speed: 3.55, range: 2.17, damage: 14 },
   { name: 'Fanal', hp: 58, height: 2.09, radius: 0.42, speed: 3.16, range: 21, damage: 10 },
-  { name: 'El Campanero', hp: 1040, height: 4.15, radius: 0.95, speed: 2.58, range: 26, damage: 18 },
+  { name: 'El Campanero', hp: 1040, height: 4.15, radius: 0.95, speed: 2.58, range: 26, damage: 18, boss: true },
+  { name: 'Trasgo', hp: 48, height: 1.77, radius: 0.44, speed: 4.18, range: 1.65, damage: 6 },
+  { name: 'Padre de terraza', hp: 140, height: 2.68, radius: 0.57, speed: 2.55, range: 19, damage: 10, launch: 8.6 },
+  { name: 'Don Litrona', hp: 1870, height: 3.95, radius: 0.94, range: 28, damage: 16, boss: true },
 ]
 export const modes = [
   { name: 'Paseo', speed: 0.79, harm: 0.58, ammo: 30 },
@@ -40,12 +57,15 @@ function separate(arena, a, b, factor) {
 }
 
 export class Game {
-  constructor(arena, mode = 1, emit = () => {}) {
+  constructor(arena, mode = 1, emit = () => {}, level = 'casco') {
     this.arena = arena
+    this.level = level
+    this.plaza = level !== 'casco'
     this.mode = mode
     this.difficulty = modes[mode]
     this.emit = emit
-    this.nav = navigation(arena)
+    // Los tiradores comparten rutas lo bastante anchas para Don Litrona.
+    this.nav = navigation(arena, this.plaza ? monsters[LITRONA].radius : 0.55)
     this.route = navigation(arena, 0.48)
     this.reset()
   }
@@ -55,8 +75,8 @@ export class Game {
     this.ready = true
     this.intro = 0
     this.player = {
-      ...start,
-      pitch: 0.035,
+      ...(this.level === 'duelo' ? duelStart : this.plaza ? plazaStart : start),
+      pitch: this.level === 'plaza' ? -0.102 : 0.035,
       radius: 0.37,
       health: 100,
       armor: 25,
@@ -73,14 +93,17 @@ export class Game {
       hit: 0,
     }
     this.state = 'play'
+    this.outOfAmmo = false
     this.elapsed = 0
     this.shots = 0
     this.hits = 0
     this.kills = 0
     this.score = 0
     this.orbs = []
-    this.pickups = supplies.map(([type, x, z]) => ({ type, x, z }))
-    this.wave(0)
+    this.boss = this.heart = this.rift = null
+    this.pickups = (this.plaza ? plazaSupplies : supplies).map(([type, x, z]) => ({ type, x, z }))
+    if (this.plaza) startPlaza(this)
+    else this.wave(0)
   }
 
   wave(stage) {
@@ -95,6 +118,7 @@ export class Game {
   spawn(type, x, z) {
     return {
       ...monsters[type],
+      maxHp: monsters[type].hp,
       type,
       x,
       z,
@@ -102,6 +126,7 @@ export class Game {
       cool: 0.6 + this.rng(),
       awake: false,
       charge: 0,
+      drinking: type === PADRE ? toastDuration : 0,
       flash: 0,
       attack: 0,
       stagger: 0,
@@ -153,26 +178,31 @@ export class Game {
     if (keys.fire && p.cool === 0 && p.switching === 0) this.shoot(!!keys.assist)
     if (this.state !== 'play') return
     this.collect()
-    this.nav.aim(p)
+    if (this.plaza) tickPlaza(this, dt)
     for (let i = 0; i < this.enemies.length; i++) {
       const e = this.enemies[i]
       this.updateEnemy(e, dt)
+      if (this.state !== 'play') return
       if (!e.awake) continue
       separate(this.arena, e, p, 0.08)
       for (let j = 0; j < i; j++) separate(this.arena, e, this.enemies[j], 0.5)
-      if (this.state !== 'play') return
     }
     for (let i = this.orbs.length - 1; i >= 0; i--) {
       const orb = this.orbs[i]
       const prev = { x: orb.x, z: orb.z }
       orb.x += orb.dx * dt
       orb.z += orb.dz * dt
+      if (orb.beer) {
+        orb.y += (orb.dy - orb.gravity * dt * 0.5) * dt
+        orb.dy -= orb.gravity * dt
+        if (orb.y < 0.13) orb.life = 0
+      }
       orb.life -= dt
       const hit = distance(orb, p) < orb.radius + p.radius
       const blocked = !this.arena.visible(prev, orb)
       if (hit || orb.life <= 0 || blocked) {
         this.orbs.splice(i, 1)
-        this.emit('spark', orb)
+        this.emit(orb.beer ? 'smash' : 'spark', orb)
         if (hit && !blocked && this.arena.visible(orb, p)) this.damage(orb.damage, orb)
       }
     }
@@ -202,6 +232,7 @@ export class Game {
       return
     }
     p.weapon = n
+    this.outOfAmmo = false
     p.switching = 0.24
     p.kick = 0
     p.cool = Math.max(p.cool, 0.19)
@@ -234,6 +265,7 @@ export class Game {
       gun = weapons[p.weapon]
     if (!p.weapon && !p.shells) {
       this.equip(1)
+      this.outOfAmmo = true
       return
     }
     if (!p.weapon) p.shells--
@@ -270,7 +302,9 @@ export class Game {
         if (e.hp <= 0) {
           this.destroy(e)
           if (this.state === 'won') break
-        } else if (e.type !== 2 && power > 30) {
+        } else if (e.type === LITRONA && e.drinks < 3 && e.hp <= (e.maxHp * (3 - e.drinks)) / 4) {
+          drink(this, e)
+        } else if (!e.boss && power > 30) {
           e.stagger = 0.155
           this.arena.move(e, Math.sin(p.yaw) * 0.42, -Math.cos(p.yaw) * 0.42)
         }
@@ -281,16 +315,17 @@ export class Game {
 
   destroy(e) {
     this.kills++
-    this.score += e.type === 2 ? 1500 : e.type === 1 ? 150 : 100
+    this.score += e.boss ? 1500 : e.type === 1 || e.type === PADRE ? 150 : 100
     this.enemies = this.enemies.filter(alive)
     this.emit('kill', e)
     this.nextGuidance = 0
-    if (e.type === 2) {
+    if (e.boss) {
       this.state = 'won'
       for (const guard of this.enemies) this.emit('banish', guard)
       this.enemies = []
       this.orbs = []
       this.score += Math.max(0, 2000 - Math.floor(this.elapsed) * 8) + this.player.health * 5
+      if (this.heart) this.score += 10 * this.heart.hp
       this.emit('won')
     } else if (this.rift && !this.enemies.length) {
       this.rift.open = true
@@ -323,17 +358,19 @@ export class Game {
   }
 
   updateEnemy(e, dt) {
-    const p = this.player,
+    const imp = e.type === TRASGO,
+      beer = e.type === LITRONA || e.type === PADRE
+    const p = imp ? this.heart : this.player,
       d = distance(e, p)
     e.time += dt
     e.flash = Math.max(0, e.flash - dt)
     if (!e.awake) {
-      if (d > 32 || (d > 8 && !this.arena.visible(e, p))) return
+      if (!this.plaza && (d > 32 || (d > 8 && !this.arena.visible(e, p)))) return
       e.awake = true
       this.emit('wake', e)
     }
     const boss = e.type === 2,
-      melee = e.type === 0
+      melee = e.type === 0 || imp
     if (boss && !e.enraged && e.hp < monsters[2].hp / 2) {
       e.enraged = true
       for (const args of [
@@ -342,6 +379,10 @@ export class Game {
       ])
         this.enemies.push(this.spawn(...args))
       this.emit('rage', e)
+    }
+    if (e.drinking > 0) {
+      e.drinking = Math.max(0, e.drinking - dt)
+      return
     }
     e.cool -= dt
     e.attack = Math.max(0, e.attack - dt)
@@ -353,31 +394,36 @@ export class Game {
       e.charge -= dt
       if (e.charge <= 0) {
         e.attack = 0.22
-        e.cool = melee ? 0.84 : boss ? (e.enraged ? 0.93 : 1.44) : 1.88
+        e.cool = e.delay ?? (melee ? 0.84 : boss ? (e.enraged ? 0.93 : 1.44) : 1.88)
         if (melee) {
-          if (d < e.range + 0.46 && this.arena.visible(e, p)) this.damage(e.damage, e)
-        } else this.volley(e)
+          if (d < e.range + 0.46 && this.arena.visible(e, p)) {
+            if (imp) strikeHeart(this, e)
+            else this.damage(e.damage, e)
+          }
+        } else if (beer) throwBeer(this, e)
+        else this.volley(e)
       }
       return
     }
     const visible = d < 38 && this.arena.visible(e, p)
     if (visible && d <= e.range && e.cool <= 0) {
-      e.charge = (melee ? 0.37 : boss ? 0.67 : 0.56) / this.difficulty.speed
+      e.charge = (e.windup ?? (melee ? 0.37 : boss ? 0.67 : 0.56)) / this.difficulty.speed
       e.targetYaw = direction(e, p)
       this.emit('charge', e)
       return
     }
-    if (e.attack > 0 || (melee && d < 1.94 && visible)) return
+    if (e.attack > 0 || (melee && d < e.range * 0.89 && visible)) return
     let yaw = direction(e, p),
       speed = e.speed * this.difficulty.speed
     if (!visible || e.detour > 0) {
       e.detour = Math.max(0, e.detour - dt)
-      const target = this.nav.steer(e)
+      if (!imp) this.nav.aim(p)
+      const target = (imp ? this.toHeart : this.nav).steer(e)
       if (!target) return
       yaw = direction(e, target)
     } else if (!melee && d < e.range * 0.72) {
       yaw += e.side * (d < 5 ? 2.45 : 1.46)
-      speed *= boss ? 0.77 : 0.66
+      speed *= e.type === LITRONA ? 1 : boss ? 0.77 : 0.66
     }
     const a = e.x,
       b = e.z
@@ -385,7 +431,7 @@ export class Game {
     const moved = Math.hypot(e.x - a, e.z - b)
     e.step += moved * 3.4
     if (moved < speed * dt * 0.2 && visible) {
-      if (melee) e.detour = 0.66
+      if (melee || d > e.range * 0.72) e.detour = 0.66
       else e.side *= -1
     }
   }
@@ -413,8 +459,13 @@ export class Game {
 
   guide() {
     const p = this.player
-    const home = this.rift || this.boss || bossHome
+    const home = this.rift || this.boss || this.heart || bossHome
     let target = home
+    if (this.heart && !this.boss && distance(p, home) < 23 && this.enemies.length) {
+      // Primero el trasgo que esté a punto de golpear el corazón.
+      const threat = (e) => (e.type === TRASGO ? distance(e, home) * 0.75 : distance(e, p) + 5)
+      target = this.enemies.reduce((a, b) => (threat(a) < threat(b) ? a : b))
+    }
     if (this.rift && !this.rift.open && distance(p, home) < 22) {
       target = this.enemies.reduce((a, b) => (distance(a, p) < distance(b, p) ? a : b))
     }

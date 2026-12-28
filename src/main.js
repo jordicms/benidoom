@@ -5,6 +5,7 @@ import { atlases } from './materials.js'
 import { actors, loadArt } from './actors.js'
 import { clamp } from './level.js'
 import { Game, modes } from './game.js'
+import { LITRONA, TRASGO, PADRE, roundBreak, rounds } from './tardeo.js'
 import { hud } from './hud.js'
 import { soundtrack } from './audio.js'
 import { inputs } from './input.js'
@@ -12,6 +13,26 @@ import { inputs } from './input.js'
 const $ = (id) => document.getElementById(id)
 const body = document.body
 const prefsKey = 'benidoom-1'
+const levels = {
+  plaza: {
+    name: 'Viernes de tardeo',
+    enemy: TRASGO,
+    when: 'Viernes · 18:30',
+    premise: 'Los padres brindan. Sus trasgos van a por el corazón.',
+    help: 'Protege el corazón de los trasgos en patinete. Esquiva las jarras de los padres y acaba con Don Litrona.',
+  },
+  casco: {
+    name: 'La última campanada',
+    enemy: 2,
+    help: 'Derrota a los guardianes y dispara al núcleo de cada brecha. Después vuelve a Sant Tomàs para acabar con el Campanero.',
+  },
+  duelo: {
+    name: 'Duelo con Don Litrona',
+    enemy: LITRONA,
+    help: 'Muévete de lado para esquivar las jarras. Cada vez que bebe, Don Litrona corre y dispara más rápido.',
+  },
+}
+const firstLevel = () => (Object.hasOwn(levels, location.hash.slice(1)) ? location.hash.slice(1) : 'plaza')
 function read(key) {
   try {
     return JSON.parse(localStorage.getItem(key)) || {}
@@ -81,7 +102,9 @@ function show(name) {
     if (name !== 'result' && name !== 'finale') sound.pause()
   }
   if (name === 'map') ui.plan(game)
+  if (name === 'controls') $('instructions').textContent = levels[game?.level ?? firstLevel()].help
   if (name === 'home-menu') {
+    $('subtitle').textContent = levels[firstLevel()].name
     game = null
     world.clear()
     ui.clear()
@@ -138,7 +161,7 @@ for (const el of $('options').querySelectorAll('input,select')) {
 function menuKey(code, el) {
   if (code === 'Escape' || (code === 'KeyP' && screen === 'paused')) {
     if (screen === 'map' || screen === 'paused') resume()
-    else if (['options', 'controls', 'credits'].includes(screen)) show(previous)
+    else if (['options', 'controls', 'credits', 'levels'].includes(screen)) show(previous)
     else if (screen === 'result') show('home-menu')
     return true
   }
@@ -156,12 +179,14 @@ function menuKey(code, el) {
   }
   if (['INPUT', 'SELECT'].includes(el.tagName)) return false
   if ((code === 'Enter' || code === 'Space') && el.tagName !== 'BUTTON') {
-    if (screen === 'home-menu' || screen === 'result') begin()
+    if (screen === 'home-menu') begin()
+    else if (screen === 'levels') begin('plaza')
+    else if (screen === 'result') begin(nextLevel() || game.level)
     else if (screen === 'paused') resume()
     return true
   }
   if (code === 'ArrowUp' || code === 'ArrowDown') {
-    const buttons = Array.from($(screen)?.querySelectorAll('nav button') || [])
+    const buttons = Array.from($(screen)?.querySelectorAll('nav button:not([hidden])') || [])
     if (!buttons.length) return false
     const index = buttons.indexOf(el)
     buttons[(index < 0 ? 0 : index + (code === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus()
@@ -178,9 +203,14 @@ function resume() {
   show('play')
   resize()
 }
-function begin() {
+function nextLevel() {
+  return game.state === 'won' && game.level === 'plaza' ? 'casco' : null
+}
+function begin(level = firstLevel()) {
   finale = 0
-  game = new Game(arena, settings.difficulty, event)
+  game = new Game(arena, settings.difficulty, event, level)
+  $('when').textContent = levels[level].when || ''
+  $('premise').textContent = levels[level].premise || ''
   ui.clear()
   world.clear()
   frameHistory = []
@@ -191,14 +221,16 @@ function begin() {
 document.querySelectorAll('[data-action]').forEach((button) => {
   button.addEventListener('click', () => {
     const action = button.dataset.action
-    if (action === 'start' || action === 'restart') begin()
+    if (action === 'start') begin()
+    if (action === 'restart') begin(game.level)
+    if (action === 'next') begin(nextLevel())
     if (action === 'resume') resume()
     if (action === 'pause') pause()
     if (action === 'menu') show('home-menu')
     if (action === 'back') show(previous)
     if (action === 'map') show('map')
     if (action === 'reload') location.reload()
-    if (['controls', 'credits', 'options'].includes(action)) {
+    if (['controls', 'credits', 'options', 'levels'].includes(action)) {
       previous = screen
       show(action)
     }
@@ -214,6 +246,14 @@ function event(type, obj) {
   if (type === 'pickup') ui.notify(obj.text, game, 0.94)
   if (type === 'message') ui.notify(obj, game)
   if (type === 'rage') ui.notify('¡Esquiva la descarga!', game)
+  if (type === 'round') ui.notify(obj.name, game)
+  if (type === 'cleared') {
+    const label = game.stage === rounds.length - 1 ? '¡Corazón a salvo! Llega Don Litrona' : '¡Oleada superada!'
+    ui.notify(label + (obj.ammo ? '  ·  +' + obj.ammo + ' cartuchos' : ''), game, 2.35)
+  }
+  if (type === 'heartbeat') ui.notify('¡Atacan el corazón!', game, 0.82)
+  if (type === 'drink')
+    ui.notify(['', '¡Un trago y acelera!', '¡Doble trago! Jarras en abanico', '¡Triple trago!'][obj.drinks], game, 1.4)
 }
 
 function time(s) {
@@ -221,21 +261,47 @@ function time(s) {
 }
 function end() {
   const won = game.state === 'won',
-    key = modes[game.mode].name
+    difficulty = modes[game.mode].name,
+    key = game.plaza ? game.level + '-' + difficulty : difficulty
   const best = storage[key]
   const record = won && (!best || game.score > best.score)
   if (record) {
     storage[key] = { score: game.score, elapsed: game.elapsed }
     save(prefsKey + '-scores', storage)
   }
-  $('ending-mode').textContent = key + '  /  ' + game.stage + ' de 3 brechas'
-  $('ending').textContent = won ? 'Casco liberado' : 'Has caído'
-  $('epilogue').textContent = won ? 'Se ha hecho el silencio en el campanario.' : 'Aún suenan las campanas de Sant Tomàs.'
+  const broken = game.heart?.hp === 0
+  $('ending-mode').textContent = difficulty + '  /  ' + (game.plaza ? levels[game.level].name : game.stage + ' de 3 brechas')
+  $('ending').textContent = won
+    ? game.plaza
+      ? '¡Se acabó la ronda!'
+      : 'Casco liberado'
+    : broken
+      ? 'Corazón roto'
+      : 'Has caído'
+  $('epilogue').textContent = game.plaza
+    ? won
+      ? game.heart
+        ? 'El corazón sigue latiendo. Suenan campanas en Sant Tomàs…'
+        : 'Don Litrona ha pedido la cuenta.'
+      : broken
+        ? 'Los trasgos se han adueñado de la plaza.'
+        : game.boss
+          ? 'Esquiva las jarras y aprovecha cada trago para disparar.'
+          : 'Quedan patinetes sueltos por la plaza.'
+    : won
+      ? 'Se ha hecho el silencio en el campanario.'
+      : 'Aún suenan las campanas de Sant Tomàs.'
+  document.querySelector('[data-action="next"]').hidden = !nextLevel()
+  $('result').querySelector('[data-action="restart"]').classList.toggle('action', !nextLevel())
   $('duration').textContent = time(game.elapsed)
   $('kills').textContent = game.kills
   $('score').textContent = game.score
   $('accuracy').textContent = (game.shots ? Math.round((game.hits / game.shots) * 100) : 0) + '%'
-  $('best').textContent = record ? 'Nuevo récord en ' + key : best ? 'Récord en ' + key + ' · ' + best.score + ' puntos' : ''
+  $('best').textContent = record
+    ? 'Nuevo récord en ' + difficulty
+    : best
+      ? 'Récord en ' + difficulty + ' · ' + best.score + ' puntos'
+      : ''
   show('result')
 }
 
@@ -244,12 +310,15 @@ function resize() {
   const menu = screen === 'home-menu' || !game
   body.classList.toggle('retro', !menu && settings.quality === 'low')
   const quality = menu ? 1 : settings.quality === 'low' ? 0.55 : settings.quality === 'high' ? 1 : auto
-  view.resize(quality, !menu && settings.quality === 'auto')
+  view.resize(quality, !menu && settings.quality === 'auto', game?.plaza)
   ui.resize()
   if (menu) cover()
   else if (!playing()) paintGame(0)
 }
 window.addEventListener('resize', resize)
+window.addEventListener('hashchange', () => {
+  if (screen === 'home-menu') show('home-menu')
+})
 
 // El menú comparte la cámara, la luz y los sprites con la partida.
 function cover() {
@@ -274,6 +343,13 @@ function cover() {
     pickups: [],
     orbs: [],
   }
+  if (firstLevel() !== 'casco') {
+    const aspect = view.camera.aspect
+    const centre = 0.5 + Math.min(0.255, 0.431 / aspect)
+    cast.enemies = portrait
+      ? [enemy(LITRONA, 0.6, 8.7 + narrow, 3.55 + narrow * 0.42), enemy(TRASGO, 0.24, 6.65, 1.86)]
+      : [enemy(PADRE, 0.478, 8.85, 2.77), enemy(LITRONA, centre, 4.71, 2.98), enemy(TRASGO, 0.578, 5.24, 1.89)]
+  }
   world.render(cast, p, coverClock, 0)
   view.draw(p, coverClock)
 }
@@ -282,13 +358,17 @@ function paintGame(dt) {
   const p = game.player,
     t = game.elapsed + game.intro + finale
   const bob = settings.gentle ? 0 : Math.min(1, Math.hypot(p.vx, p.vz) / 6.7)
+  const sunset = game.plaza
+    ? Math.max(0, 1 - (game.stage + (game.intermission > 0 ? 1 - game.intermission / roundBreak : 0)) / rounds.length)
+    : 0
   const camera = {
     ...p,
     y:
       1.63 +
       0.046 * Math.cos(p.walk) * bob -
       (game.state === 'lost' && !settings.gentle ? Math.min(1, finale * finale * 4) : 0),
-    dawn: game.state === 'won' ? Math.min(1, finale) : 0,
+    sunset,
+    dawn: Math.min(1, (game.state === 'won' ? finale : 0) + (game.plaza ? 0.21 + sunset * 0.18 : 0)),
     pitch: p.pitch + (settings.gentle ? 0 : p.kick * 0.039),
     roll: settings.gentle ? 0 : 0.006 * Math.sin(p.walk * 0.5) * bob,
   }
@@ -323,7 +403,7 @@ function tick(now) {
         const scale = clamp(auto + (avg > 0.032 ? -0.13 : avg < 0.019 ? 0.05 : 0), 0.41, 1)
         if (scale !== auto) {
           auto = scale
-          view.resize(auto, true)
+          view.resize(auto, true, game.plaza)
         }
       }
     }
@@ -365,6 +445,13 @@ async function boot() {
   view = createView(canvas, arena, arrays, textures)
   world = actors(view, art)
   ui = hud(arena, art)
+  for (const button of document.querySelectorAll('[data-level]')) {
+    const id = button.dataset.level
+    const frame = levels[id].enemy === LITRONA ? 4 : 0
+    const c = button.querySelector('canvas').getContext('2d')
+    c.drawImage(art.enemies, 112 * frame, 112 * levels[id].enemy, 112, 112, 0, 0, 112, 112)
+    button.onclick = () => begin(id)
+  }
   controls = inputs(canvas, settings, {
     playing,
     touch,
@@ -393,7 +480,7 @@ async function boot() {
       p.pitch = clamp(p.pitch + dy, -0.57, 0.82)
     },
   })
-  progress('La última campanada…', 94)
+  progress('Preparando la plaza…', 94)
   await new Promise(requestAnimationFrame)
   show('home-menu')
   sound.preload()

@@ -59,6 +59,9 @@ export function makeArena(map) {
     } else add(p)
   }
   for (const p of objects) if (p.solid) add(rectangle(p), p.type === 'gate' || p.type === 'tree' || p.type === 'palm')
+  for (const points of map.furniture) add(points, false)
+  // La tapia pintada asoma unos centímetros sobre la línea catastral.
+  add(rectangle({ ...map.mural, d: 0.035 }))
   const near = (x, z) => cells.get(id(col(x), row(z))) || empty
 
   function blocked(x, z, r = 0.37) {
@@ -187,6 +190,17 @@ export function navigation(arena, radius = 0.55) {
     const k = at(p.x, p.z)
     if (free[k]) return k
     for (const i of around) if (free[k + i]) return k + i
+    // Un jugador cabe en rincones de la plaza donde el jefe no entra.
+    // Guíalo hasta la boca del callejón desde la que pueda lanzar jarras.
+    if (radius > 0.55) {
+      for (let r = 2; r <= 6; r++) {
+        for (let j = -r; j <= r; j++) {
+          for (const n of [k + j + r * w, k + j - r * w, k + j * w + r, k + j * w - r]) {
+            if (free[n] && arena.visible(p, { x: x(n), z: z(n) })) return n
+          }
+        }
+      }
+    }
     return -1
   }
   let end = -1

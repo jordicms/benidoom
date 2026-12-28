@@ -1142,3 +1142,243 @@ body[data-input='touch'] #radar kbd {
     transition: none !important;
   }
 }
+
+/* Selección de nivel. Los retratos proceden de la misma hoja de la partida. */
+#levels {
+  width: min(91vw, 39em);
+  max-width: 760px;
+}
+#levels nav {
+  margin: 0;
+  gap: clamp(8px, 1.3vh, 17px);
+  width: 100%;
+}
+#levels nav button {
+  text-align: left;
+  justify-content: flex-start;
+  align-self: stretch;
+  gap: 0.5em;
+  width: 100%;
+  margin: 0;
+  padding: 0.18em 0.34em 0.22em;
+  background: linear-gradient(90deg, #391d27eb, #271324ed 61%, #150c19bd);
+  border-left: 5px solid #a0432c;
+  box-shadow:
+    inset 0 2px #dc876338,
+    inset 0 -3px #100917;
+  font-size: clamp(29px, min(3.9vw, 5.9vh), 54px);
+}
+#levels nav button:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+  color: #fff9db;
+  background: linear-gradient(90deg, #ac301a, #671d1ce8);
+  transform: translateX(4px);
+}
+#levels span {
+  display: block;
+  line-height: 0.97;
+}
+#levels canvas {
+  width: min(8.7vw, 13.4vh, 134px);
+  image-rendering: pixelated;
+  flex: none;
+  filter: drop-shadow(0 3px #100a17);
+}
+#levels small,
+#levels em {
+  display: block;
+}
+#levels small {
+  color: var(--gold);
+  font-size: max(16px, 0.47em);
+  letter-spacing: 0.075em;
+}
+#levels em {
+  text-transform: none;
+  font:
+    700 max(16px, 0.45em) / 1.1 Barlow,
+    sans-serif;
+  color: #e4cec3;
+  text-shadow: 1px 1px #170f18;
+  margin-top: 0.09em;
+}
+#briefing {
+  position: absolute;
+  top: 17%;
+  left: 50%;
+  width: max-content;
+  max-width: 72vw;
+  text-align: center;
+  transform: translateX(-50%);
+  color: var(--paper);
+  line-height: 1;
+  text-shadow:
+    2px 2px #180f19,
+    -1px -1px #1a0d19,
+    0 0 10px #120718;
+}
+#briefing b {
+  display: block;
+  font-size: 1.75em;
+  color: #ffdf8d;
+  letter-spacing: 0.047em;
+  font-weight: 400;
+  margin-bottom: 0.09em;
+}
+#briefing span {
+  font-size: 1.04em;
+}
+#defense {
+  margin-top: 0.24em;
+  display: flex;
+  align-items: center;
+  gap: 0.29em;
+}
+#defense svg {
+  color: #ff4763;
+  filter: drop-shadow(2px 2px #220f1c);
+}
+#defense span {
+  display: block;
+  border: 0.12em solid #130e18;
+  width: 4.7em;
+  height: 0.58em;
+  background: #392228;
+}
+#defense i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ff8694 25%, #f82d55 26% 73%, #b2173b 73%);
+  transform-origin: left;
+}
+#heart-hp {
+  font-size: 0.87em;
+  font-weight: 400;
+}
+#defense.danger {
+  color: #ff9b72;
+}
+#defense.danger i {
+  background: #ffdf72;
+}
+#life.quarters {
+  position: relative;
+}
+#life.quarters:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent calc(100% - 2px), #140f1b 0) 0 0 / 25% 100%;
+}
+@media (max-aspect-ratio: 1/1) {
+  #home-menu nav {
+    width: min(87vw, 380px);
+    gap: clamp(4px, 1.1vh, 12px) 2px;
+  }
+  #home-menu nav button:not(.action) {
+    padding: 0.3em 0.14em;
+    font-size: clamp(18px, 5.5vw, 25px);
+    gap: 0.23em;
+  }
+  #levels {
+    left: 3.5vw;
+    width: 93vw;
+  }
+  #levels nav button {
+    font-size: clamp(23px, 6.45vw, 42px);
+    gap: 0.29em;
+    padding: 0.44em 0.15em;
+  }
+  #levels small {
+    font-size: max(0.5em, 13px);
+    letter-spacing: 0.014em;
+  }
+  #levels em {
+    font-size: max(0.49em, 14px);
+  }
+  #levels canvas {
+    width: 17vw;
+  }
+  #briefing {
+    top: 21%;
+    max-width: 89vw;
+  }
+  #briefing span {
+    display: block;
+    max-width: 20em;
+  }
+  #boss:not([hidden]) ~ #notice {
+    top: 29%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #home-menu {
+    gap: 3vh;
+  }
+  #home-menu nav {
+    gap: 2px;
+  }
+  #home-menu nav button:not(.action) {
+    padding: 0.14em 0.55em;
+  }
+  #levels nav button {
+    font-size: min(5.5vw, 7.8vh);
+  }
+  #levels small,
+  #levels em {
+    font-size: clamp(13px, 3.8vh, 19px);
+  }
+  #levels canvas {
+    width: 15.5vh;
+  }
+  #briefing {
+    top: 16%;
+    max-width: 62vw;
+  }
+  #briefing b {
+    font-size: 1.45em;
+  }
+  #briefing span {
+    font-size: 0.96em;
+  }
+  #notice {
+    top: 25%;
+    font-size: 1.17em;
+  }
+  #boss:not([hidden]) ~ #notice {
+    top: 27%;
+  }
+  #result nav {
+    gap: 1px;
+  }
+  #result .results {
+    margin-top: 2vh;
+  }
+}
+@media (max-height: 350px) and (orientation: landscape) {
+  #home-menu nav button:not(.action) {
+    font-size: 21px;
+    padding: 0.1em 0.45em;
+  }
+  #home-menu {
+    gap: 2vh;
+  }
+  #home-menu .brand {
+    width: 86%;
+  }
+  #home-menu .subtitle {
+    font-size: 4vh;
+  }
+  #levels nav button {
+    font-size: 6.8vh;
+  }
+  #levels h2 {
+    font-size: 11vh;
+  }
+  #levels {
+    gap: 5px;
+  }
+  #levels nav {
+    gap: 4px;
+  }
+}

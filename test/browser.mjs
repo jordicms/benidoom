@@ -39,7 +39,7 @@ function observeSound() {
   }
 }
 
-async function open(hasTouch = false, offline = false) {
+async function open(hasTouch = false, offline = false, hash = '') {
   const page = await browser.newPage({
     viewport: hasTouch ? { width: 390, height: 844 } : { width: 968, height: 580 },
     hasTouch,
@@ -59,7 +59,7 @@ async function open(hasTouch = false, offline = false) {
     await page.setContent(readFileSync('Benidoom.html', 'utf8'))
   } else {
     await page.addInitScript(observeSound)
-    await page.goto(site)
+    await page.goto(site + hash)
   }
   await page.waitForSelector('#home-menu')
   const visible = (id) => page.waitForSelector('#' + id, { state: 'visible' })
@@ -94,10 +94,12 @@ async function desktop() {
   await press('KeyV')
   assert.equal(await page.getAttribute('#sound', 'aria-label'), 'Activar sonido')
   await press('KeyV')
-  await act('start')
+  await act('levels')
+  await visible('levels')
+  await page.locator('[data-level="casco"]').click()
   await visible('hud')
   await status('14 cartuchos')
-  await page.waitForFunction(() => window.clips === 6)
+  await page.waitForFunction(() => window.clips === 8)
   await page.mouse.down()
   await page.mouse.up()
   await status('13 cartuchos')
@@ -138,6 +140,39 @@ async function desktop() {
   console.log('✓ Menús, opciones, sonido, ratón, teclado, plano, pausa y reinicio')
 }
 
+async function duel() {
+  const { page, visible, act, status, press } = await open(false, false, '#duelo')
+  assert.equal(await page.textContent('#subtitle'), 'Duelo con Don Litrona')
+  await act('start')
+  await visible('boss')
+  await status('20 cartuchos')
+  assert.equal(await page.textContent('#boss-name'), 'Don Litrona')
+  assert.equal(await page.textContent('#objective'), 'Tragos 0/3')
+  assert.ok(await page.isHidden('#defense'))
+  await press('Space')
+  await status('19 cartuchos')
+  await page.waitForFunction(() => document.querySelector('#life i').style.transform !== 'scaleX(1)')
+  await press('KeyM')
+  await visible('plan')
+  assert.equal(await page.locator('#route li').count(), 1)
+  assert.match(await page.textContent('#route [aria-current]'), /Don Litrona/)
+  await act('resume')
+  await press('KeyP')
+  await act('restart')
+  await status('20 cartuchos')
+  assert.equal(await page.locator('#life i').evaluate((el) => el.style.transform), 'scaleX(1)')
+  await press('KeyP')
+  await act('menu')
+  await act('levels')
+  await page.locator('[data-level="plaza"]').click()
+  await visible('briefing')
+  assert.equal(await page.textContent('#objective'), 'Oleada 1/3')
+  assert.equal(await page.textContent('#goal'), 'Defiende el corazón')
+  assert.ok(await page.isHidden('#boss'))
+  await page.close()
+  console.log('✓ Enlace al duelo, disparo, salud del jefe, plano, reinicio y vuelta a la plaza')
+}
+
 async function withoutPointerLock() {
   const { page, visible, act, status, press } = await open()
   await page.evaluate(() => {
@@ -173,14 +208,19 @@ async function touchOffline() {
   const { page, visible, act, status } = await open(true, true)
   await act('start')
   await visible('shoot')
-  await page.waitForFunction(() => window.clips === 6)
+  await visible('briefing')
+  assert.equal(await page.textContent('#heart-hp'), '100%')
+  await page.waitForFunction(() => window.clips === 8)
   await page.tap('#shoot')
   await status('19 cartuchos')
+  assert.ok(await page.isHidden('#briefing'))
   await page.tap('#swap')
   await status('Pistola')
   await act('map')
   await visible('plan')
-  assert.match(await page.textContent('#route-hint'), /4 guardianes/)
+  assert.match(await page.textContent('#route-hint'), /trasgos en patinete/)
+  assert.match(await page.textContent('#route [aria-current]'), /Salida del cole/)
+  assert.equal(await page.locator('#route li').count(), 4)
   assert.ok(await page.locator('#map').evaluate((el) => el.scrollHeight <= el.clientHeight + 1))
   await act('resume')
   await act('pause')
@@ -210,8 +250,12 @@ try {
   assert.equal((await fetch(site + 'ciudad/data/benicassim.json')).status, 404)
   const page = await fetch(site, { headers: { 'accept-encoding': 'gzip' } })
   assert.equal(page.headers.get('content-encoding'), 'gzip')
-  assert.match(await page.text(), /BENIDOOM/)
+  const html = await page.text()
+  assert.match(html, /BENIDOOM/)
+  assert.match(html, /game\.js\?v=[a-f0-9]{12}/)
+  assert.match(html, /style\.css\?v=[a-f0-9]{12}/)
   await desktop()
+  await duel()
   await withoutPointerLock()
   await touchOffline()
   assert.deepEqual(errors, [])

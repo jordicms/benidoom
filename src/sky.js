@@ -12,7 +12,13 @@ export function makeSky(scene) {
   noise.wrapS = noise.wrapT = T.RepeatWrapping
   noise.needsUpdate = true
   const sun = new T.Vector3(1, 0.54, 0.39).normalize()
-  const uniforms = { noise: { value: noise }, at: { value: 0 }, dawn: { value: 0 }, sun: { value: sun } }
+  const uniforms = {
+    noise: { value: noise },
+    at: { value: 0 },
+    dawn: { value: 0 },
+    sun: { value: sun },
+    sunset: { value: 0 },
+  }
   const sky = new T.Mesh(
     new T.SphereGeometry(160, 32, 12),
     new T.ShaderMaterial({
@@ -29,6 +35,7 @@ export function makeSky(scene) {
     uniform sampler2D noise;
     uniform vec3 sun;
     uniform float dawn;
+    uniform float sunset;
     uniform float at;
     varying vec3 ray;
     float n(vec2 p){return texture2D(noise,p/256.).r;}
@@ -51,6 +58,9 @@ export function makeSky(scene) {
       float shape=clouds(uv+2.7*clouds(uv*.78+.015*at))+.17*h;
       float edge=smoothstep(.45,.64,shape);
       vec3 smoke=mix(vec3(.64,.126,.095),vec3(.091,.036,.13),smoothstep(.4,.72,shape+.06*h));
+      // Durante el primer tardeo se van apagando las últimas nubes doradas.
+      col=mix(col,mix(vec3(1.,.72,.34),vec3(.38,.25,.58),smoothstep(.05,.81,h)),sunset);
+      smoke+=sunset*vec3(.22,.15,.22);
       col=mix(col,smoke,edge);
       col+=vec3(.98,.335,.078)*pow(1.-abs(edge*2.-1.),3.)*(.23+.72*exp(-radius*2.9));
       float a=atan(d.z-sun.z,d.y-sun.y);
@@ -61,6 +71,7 @@ export function makeSky(scene) {
       col+=vec3(.63,.145,.035)*exp(-radius*3.)*flare;
       vec3 eclipse=mix(vec3(.087,.029,.064),vec3(.63,.087,.045),pow(min(1.,radius/.1),9.));
       col=mix(eclipse,col,smoothstep(.097,.101,radius));
+      col+=sunset*vec3(1.3,1.,.53)*(1.-smoothstep(.08,.14,radius));
       col=mix(col,vec3(.86,.34,.19),.54*(1.-smoothstep(.0,.12,h)));
       if (dawn>0.) {
         vec3 morning=mix(vec3(1.,.82,.58),vec3(.16,.56,.91),smoothstep(.0,.68,h));
@@ -112,9 +123,10 @@ export function makeSky(scene) {
   )
   ash.frustumCulled = false
   scene.add(ash)
-  return (camera, time, dawn) => {
+  return (camera, time, dawn, sunset = 0) => {
     uniforms.at.value = time
     uniforms.dawn.value = dawn
+    uniforms.sunset.value = sunset
     ash.visible = dawn < 0.75
     sky.position.copy(camera.position)
   }

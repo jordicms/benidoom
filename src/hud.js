@@ -1,6 +1,7 @@
 import { radar } from './radar.js'
 import { angleDiff, direction, clamp, seals, bossHome } from './level.js'
-import { monsters, weapons } from './game.js'
+import { weapons } from './game.js'
+import { rounds, litrona } from './tardeo.js'
 
 const $ = (id) => document.getElementById(id)
 const text = (id, value) => {
@@ -138,7 +139,7 @@ function gunView(art) {
     canvas.height = innerHeight
     c.imageSmoothingEnabled = false
   }
-  function draw(p, t, still, hit = false) {
+  function draw(p, t, still, hit = false, plaza = false) {
     const w = canvas.width,
       h = canvas.height,
       u = Math.min(h / 418, w / 367)
@@ -149,7 +150,7 @@ function gunView(art) {
       side = k * (Math.sin(p.walk * 0.5) * 6 + Math.sin(t * 1.94) * 1.5)
     const slide = clamp(1 - p.cool / weapons[p.weapon].cycle, 0, 1)
     const handle = p.weapon ? +(slide < 0.36) : slide < 0.43 || slide > 0.86 ? 0 : slide < 0.55 || slide > 0.75 ? 1 : 2
-    const size = Math.min(h * 0.352, w * 0.58) / 144
+    const size = Math.min(h * (plaza ? 0.3 : 0.352), w * 0.58) / 144
     const gx = Math.round(mx + side * u)
     const gy = Math.round(
       h -
@@ -238,30 +239,81 @@ export function hud(arena, art) {
     gun = gunView(art)
   const mini = $('radar').querySelector('canvas'),
     gems = Array.from($('gems').children)
-  const stops = [...seals, bossHome].map(({ name }, i) => {
-    const stop = document.createElement('li')
-    const marker = document.createElement('span')
-    marker.textContent = i < seals.length ? i + 1 : '◆'
-    stop.append(marker, name)
-    $('route').append(stop)
-    return stop
-  })
   function plan(g) {
     renderMap($('plan'), g, true)
-    stops.forEach((stop, i) => {
+    const duel = g.level === 'duelo'
+    const list = g.plaza ? [...rounds, litrona] : [...seals, bossHome]
+    $('map').querySelector('h2').textContent = g.plaza ? 'La plaza' : 'Casco urbano'
+    $('route').replaceChildren()
+    list.forEach(({ name }, i) => {
+      if (duel && i !== g.stage) return
+      const stop = document.createElement('li')
+      const marker = document.createElement('span')
+      marker.textContent = i < list.length - 1 ? i + 1 : '◆'
+      stop.append(marker, name)
       stop.classList.toggle('sealed', i < g.stage)
       if (i === g.stage) stop.setAttribute('aria-current', 'step')
-      else stop.removeAttribute('aria-current')
+      $('route').append(stop)
     })
     const n = g.enemies.length
-    const hint = g.boss
-      ? 'Vuelve a Sant Tomàs y vence al Campanero.'
-      : g.rift.open
-        ? 'Dispara al núcleo para cerrar la brecha.'
-        : n === 1
-          ? 'Elimina al último guardián para exponer el núcleo.'
-          : 'Elimina a los ' + n + ' guardianes para exponer el núcleo.'
+    const hint = g.plaza
+      ? g.boss
+        ? 'Esquiva las jarras de lado. Con cada trago se mueve y dispara más rápido.'
+        : 'Corazón al ' + g.heart.hp + ' %. Frena a los trasgos en patinete y esquiva las jarras de sus padres.'
+      : g.boss
+        ? 'Vuelve a Sant Tomàs y vence al Campanero.'
+        : g.rift.open
+          ? 'Dispara al núcleo para cerrar la brecha.'
+          : n === 1
+            ? 'Elimina al último guardián para exponer el núcleo.'
+            : 'Elimina a los ' + n + ' guardianes para exponer el núcleo.'
     text('route-hint', hint)
+  }
+  function objective(g) {
+    const r = g.rift,
+      boss = g.boss
+    const defending = !!g.heart && !boss
+    const bar = $('defense')
+    $('briefing').hidden = !(g.ready && defending)
+    bar.hidden = !defending
+    if (defending) {
+      const heart = g.heart
+      text('heart-hp', heart.hp + '%')
+      bar.querySelector('i').style.transform = 'scaleX(' + heart.hp / 100 + ')'
+      bar.classList.toggle('danger', heart.hp < 35 || heart.flash > 0)
+    }
+    const progress = g.plaza && boss ? boss.drinks : g.stage + (g.intermission > 0 ? 1 : 0)
+    for (let i = 0; i < 3; i++) gems[i].classList.toggle('closed', i < progress)
+    const fighting = !!boss?.awake
+    $('boss').hidden = !fighting
+    if (fighting) {
+      text('boss-name', boss.name)
+      $('life').classList.toggle('quarters', g.plaza)
+      $('life').firstElementChild.style.transform = 'scaleX(' + clamp(boss.hp / boss.maxHp, 0, 1) + ')'
+    }
+    if (g.plaza) {
+      if (boss) {
+        text('objective', 'Tragos ' + boss.drinks + '/3')
+        text('goal', boss.drinking > 0 ? '¡Dispara ahora!' : boss.drinks >= 2 ? 'Esquiva el abanico' : 'Esquiva las jarras')
+      } else {
+        text('objective', 'Oleada ' + (g.stage + 1) + '/3')
+        text('goal', g.intermission > 0 ? 'Recoge suministros' : 'Defiende el corazón')
+      }
+    } else {
+      text('objective', 'Brechas ' + g.stage + '/3')
+      text(
+        'goal',
+        fighting
+          ? 'Vence al Campanero'
+          : !r
+            ? 'Vuelve a Sant Tomàs'
+            : r.open
+              ? 'Dispara al núcleo'
+              : g.enemies.length === 1
+                ? 'Queda un guardián'
+                : 'Elimina a ' + g.enemies.length + ' guardianes'
+      )
+    }
   }
   let message = '',
     expires = 0,
@@ -272,11 +324,10 @@ export function hud(arena, art) {
   }
   function update(g, settings, touch, locked, assisted) {
     const p = g.player,
-      r = g.rift,
       t = g.elapsed,
       clock = t + g.intro
     status(g)
-    gun.draw(p, clock, settings.gentle, g.targets(assisted).length > 0)
+    gun.draw(p, clock, settings.gentle, g.targets(assisted).length > 0, g.plaza)
     if (clock >= nextMap || clock < nextMap - 0.12) {
       renderMap(mini, g)
       const location = arena
@@ -286,27 +337,10 @@ export function hud(arena, art) {
       text('street', location)
       nextMap = clock + 0.081
     }
-    for (let i = 0; i < 3; i++) gems[i].classList.toggle('closed', i < g.stage)
-    text('objective', 'Brechas ' + g.stage + '/3')
-    text(
-      'goal',
-      r
-        ? r.open
-          ? 'Dispara al núcleo'
-          : g.enemies.length === 1
-            ? 'Queda un guardián'
-            : 'Elimina a ' + g.enemies.length + ' guardianes'
-        : 'Vuelve a Sant Tomàs'
-    )
+    objective(g)
     $('hit').style.opacity = String(Math.max(p.hurt * (settings.gentle ? 0.72 : 1.55), p.boost * 0.72))
     $('hit').style.filter = p.boost > p.hurt ? 'hue-rotate(70deg)' : ''
     text('notice', t < expires ? message : '')
-    const nearBoss = !!g.boss && g.boss.awake
-    $('boss').hidden = !nearBoss
-    if (nearBoss) {
-      text('goal', 'Vence al Campanero')
-      $('life').firstElementChild.style.transform = 'scaleX(' + clamp(g.boss.hp / monsters[2].hp, 0, 1) + ')'
-    }
     const a = angleDiff(direction(p, g.waypoint) - p.yaw)
     $('arrow').style.transform = 'rotate(' + a + 'rad)'
     text('range', Math.ceil(g.distance) + ' m')

@@ -75,13 +75,13 @@ export function radial() {
 
 export async function atlases() {
   const loader = new T.TextureLoader()
-  const names = ['town', 'carpentry', 'shops', 'skin', 'gallery']
+  const names = ['town', 'carpentry', 'shops', 'skin', 'gallery', 'mural']
   const result = {}
   await Promise.all(
     names.map(async (key) => {
       const tex = await loader.loadAsync(asset(key + '.webp'))
       tex.colorSpace = T.SRGBColorSpace
-      tex.wrapS = tex.wrapT = T.RepeatWrapping
+      tex.wrapS = tex.wrapT = key === 'mural' ? T.ClampToEdgeWrapping : T.RepeatWrapping
       tex.anisotropy = 4
       result[key] = tex
     })
