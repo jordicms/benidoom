@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#160f19">
+  <meta name="description" content="Un eclipse sobre Benicàssim. Recorre el casco urbano, cierra las tres brechas y sobrevive al Campanero.">
+  <title>BENIDOOM · La última campanada</title>
+  <link rel="icon" type="image/png" href="./icon.png">
+  <link rel="preload" href="./jersey-10.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-screen="loading">
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M2 9h4V7h2V5h2V3h3v18h-3v-2H8v-2H6v-2H2zM15 8h2v2h1v4h-1v2h-2zM18 5h2v2h2v3h1v4h-1v3h-2v2h-2v-3h2V8h-2z"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M2 9h4V7h2V5h2V3h3v18h-3v-2H8v-2H6v-2H2zM15 8h2v2h2v2h-2v2h-2v2h2v-2h2v-2h2v2h2v2h-2v-2h-2v-2h2v-2h2V8h-2v2h-2v2h-2v-2h-2z"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M2 2h8v3H5v5H2zm12 0h8v8h-3V5h-5zm5 12h3v8h-8v-3h5zM2 14h3v5h5v3H2z"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M7 2h3v8H2V7h5zm7 0h3v5h5v3h-8zm0 12h8v3h-5v5h-3zM2 14h8v8H7v-5H2z"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 1h8v2h3v3h2v8h-2v2h-2v2h-2v3h-2v2h-2v-2H9v-3H7v-2H5v-2H3V6h2V3h3zM9 6v2H8v4h2v1h4v-1h2V8h-1V6z"/></symbol>
+    <symbol id="controller" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 4h4v1h6V4h4v2h2v3h1v4h1v6h-2v1h-3v-2h-2v-2H8v2H6v2H3v-1H1v-6h1V9h1V6h2zm1 4v2H4v2h2v2h2v-2h2v-2H8V8zm10 0v2h-2v2h2v2h2v-2h2v-2h-2V8zm0 2h2v2h-2z"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 1h6v3h2V3h3v2h2v3h-2v2h3v5h-3v2h2v2h-2v2h-3v-1h-2v3H9v-3H7v1H4v-2H2v-2h2v-2H1v-5h3V8H2V5h2V3h3v1h2zm1 7v1H8v6h2v1h4v-1h2V9h-2V8z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M4 2h4v2h3v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H4z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M4 3h6v18H4zM14 3h6v18h-6z"/></symbol>
+    <symbol id="enter" viewBox="0 0 24 24"><path d="M19 4h3v12H7v2h2v2H6v-2H4v-2H2v-3h2v-2h2V9h3v2H7v2h12z"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M10 3h4v3h-3v3H8v2h14v3H8v2h3v3h3v3h-4v-3H7v-3H4v-2H2v-3h2V9h3V6h3z"/></symbol>
+    <symbol id="reload" viewBox="0 0 24 24"><path d="M7 3h9v2h3V2h3v9h-9V8h4V7h-3V6H8v2H6v2H5v5h2v2h2v1h6v-1h2v-3h4v3h-2v2h-2v2H7v-1H5v-2H3v-3H2V9h2V6h3z"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M10 2h4v2h2v2h2v2h2v2h2v3h-3v8h-5v-7h-4v7H5v-8H2v-3h2V8h2V6h2V4h2z"/></symbol>
+    <symbol id="crosshair" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11 0h2v3h4v2h2v2h2v4h3v2h-3v4h-2v2h-2v2h-4v3h-2v-3H7v-2H5v-2H3v-4H0v-2h3V7h2V5h2V3h4zm0 5H8v2H6v4h2v2H6v4h2v1h3v-2h2v2h3v-1h2v-4h-2v-2h2V7h-2V5h-3v3h-2zm0 6h2v2h-2z"/></symbol>
+    <symbol id="skull" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 2h12v2h3v3h2v7h-2v3h-4v5h-3v-4h-1v4h-2v-4h-1v4H7v-5H3v-3H1V7h2V4h3zm-1 7v5h5v-3H8V9zm14 0h-3v2h-2v3h5zm-8 5v2h2v-2z"/></symbol>
+  </svg>
+
+  <canvas id="city" aria-label="Casco urbano de Benicàssim en tres dimensiones"></canvas>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+  <div id="vignette"></div>
+  <div id="hit"></div>
+  <div id="curtain"></div>
+  <div id="tools">
+    <button class="tool" id="sound" aria-label="Silenciar" title="Silenciar (V)"><svg><use href="#volume"/></svg></button>
+    <button class="tool" id="full" aria-label="Pantalla completa" title="Pantalla completa (F)"><svg><use href="#expand"/></svg></button>
+  </div>
+
+  <main>
+    <section id="loading" class="screen" role="status">
+      <img src="./title.png" alt="Benidoom">
+      <div id="meter"><div></div></div>
+      <p id="load-text">Cargando el casco urbano…</p>
+      <button data-action="reload" hidden>Volver a intentar</button>
+    </section>
+    <section id="home-menu" class="screen menu" hidden>
+      <div class="brand">
+        <h1><img src="./title.png" alt="Benidoom"></h1>
+        <div class="subtitle">La última campanada</div>
+      </div>
+      <nav aria-label="Menú principal">
+        <button class="action" data-action="start"><svg><use href="#play"/></svg>Jugar<kbd><svg><use href="#enter"/></svg></kbd></button>
+        <button data-action="controls"><svg><use href="#controller"/></svg>Controles</button>
+        <button data-action="options"><svg><use href="#gear"/></svg>Ajustes</button>
+      </nav>
+    </section>
+    <footer id="footer" hidden>
+      <span><svg><use href="#pin"/></svg>Benicàssim <b>/</b> Casco urbano</span>
+      <button data-action="credits">Créditos</button>
+    </footer>
+    <section id="paused" class="screen menu" hidden>
+      <h2>Pausa</h2>
+      <nav aria-label="Pausa">
+        <button class="action" data-action="resume"><svg><use href="#play"/></svg>Continuar</button>
+        <button data-action="restart"><svg><use href="#reload"/></svg>Reiniciar</button>
+        <button data-action="controls"><svg><use href="#controller"/></svg>Controles</button>
+        <button data-action="options"><svg><use href="#gear"/></svg>Ajustes</button>
+        <button data-action="menu"><svg><use href="#home"/></svg>Menú principal</button>
+      </nav>
+    </section>
+    <section id="controls" class="screen panel" hidden>
+      <h2>Controles</h2>
+      <p>Derrota a los guardianes y dispara al núcleo de cada brecha. Después vuelve a Sant Tomàs para acabar con el Campanero.</p>
+      <dl class="bindings desktop">
+        <dt>Moverse</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd>
+        <dt>Apuntar</dt><dd>Ratón o <kbd>←</kbd><kbd>→</kbd></dd>
+        <dt>Disparar</dt><dd>Clic o <kbd>Espacio</kbd></dd>
+        <dt>Correr</dt><dd><kbd>Mayús</kbd></dd>
+        <dt>Cambiar de arma</dt><dd>Rueda, <kbd>Q</kbd> o <kbd>1</kbd><kbd>2</kbd></dd>
+        <dt>Plano del casco</dt><dd><kbd>M</kbd></dd>
+        <dt>Pausa</dt><dd><kbd>Esc</kbd> o <kbd>P</kbd></dd>
+      </dl>
+      <dl class="bindings touch">
+        <dt>Moverse</dt><dd>Palanca izquierda</dd>
+        <dt>Correr</dt><dd>Palanca al borde</dd>
+        <dt>Apuntar</dt><dd>Arrastra a la derecha</dd>
+        <dt>Disparar</dt><dd>Mantén la mira</dd>
+        <dt>Cambiar de arma</dt><dd>Flechas circulares</dd>
+        <dt>Plano del casco</dt><dd>Toca el radar</dd>
+      </dl>
+      <p class="hint">La pistola tiene munición infinita. Recoge los botiquines, las corazas y los cartuchos pasando por encima.</p>
+      <button data-action="back"><svg><use href="#back"/></svg>Volver</button>
+    </section>
+    <section id="options" class="screen panel" hidden>
+      <h2>Ajustes</h2>
+      <label>Dificultad<select id="difficulty"><option value="0">Paseo</option><option value="1">Arcade</option><option value="2">Pesadilla</option></select></label>
+      <p class="hint" id="difficulty-note" hidden>Se aplica al empezar otra partida.</p>
+      <label>Sensibilidad<input id="sensitivity" type="range" min=".25" max="2.5" step=".05"></label>
+      <label>Música<input id="music" type="range" min="0" max="1" step=".05"></label>
+      <label>Efectos<input id="effects" type="range" min="0" max="1" step=".05"></label>
+      <label>Resolución<select id="quality"><option value="auto">Automática</option><option value="high">Alta</option><option value="low">Retro</option></select></label>
+      <label>Invertir eje vertical<input id="invert" type="checkbox"></label>
+      <label>Reducir movimiento<input id="gentle" type="checkbox"></label>
+      <button data-action="back"><svg><use href="#back"/></svg>Volver</button>
+    </section>
+    <section id="credits" class="screen panel" hidden>
+      <h2>Créditos</h2>
+      <p>Benidoom · La última campanada<br>Un juego de ficción en el centro de Benicàssim.</p>
+      <p>Escenario adaptado de <a href="https://github.com/jordicms/gtaksim/tree/2864601d8e660ef60b9887d7e691b208cbb411a3" target="_blank" rel="noopener">Brisa · Benicàssim</a>, de jordicms. Calles y edificios a partir de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap y sus colaboradores</a> y la <a href="https://www.catastro.hacienda.gob.es/esp/inspire.asp" target="_blank" rel="noopener">Dirección General del Catastro</a>.</p>
+      <p>Gráficos con <a href="./three.txt" target="_blank">Three.js</a>. Tipografías <a href="./jersey-10.txt" target="_blank">Jersey 10</a> y <a href="./barlow-condensed.txt" target="_blank">Barlow Condensed</a>. Arte de píxel original y audio creado con Sound.</p>
+      <p class="hint">Los negocios y edificios sirven de referencia geográfica. Las situaciones y los personajes son imaginarios.</p>
+      <button data-action="back"><svg><use href="#back"/></svg>Volver</button>
+    </section>
+    <section id="result" class="screen menu" hidden>
+      <p class="kicker" id="ending-mode"></p>
+      <h2 id="ending"></h2>
+      <p id="epilogue"></p>
+      <div class="results">
+        <div>Tiempo<strong id="duration"></strong></div>
+        <div>Bajas<strong id="kills"></strong></div>
+        <div>Puntería<strong id="accuracy"></strong></div>
+        <div>Puntos<strong id="score"></strong></div>
+      </div>
+      <p id="best"></p>
+      <nav aria-label="Fin de partida">
+        <button class="action" data-action="restart"><svg><use href="#reload"/></svg>Otra partida</button>
+        <button data-action="menu"><svg><use href="#home"/></svg>Menú principal</button>
+      </nav>
+    </section>
+    <section id="hud" hidden>
+      <div class="mission">
+        <div class="progress"><div id="gems"><i></i><i></i><i></i></div><b id="objective"></b></div>
+        <div id="goal"></div>
+      </div>
+      <div id="heading"><span id="arrow">▲</span><span id="range"></span></div>
+      <div id="boss" hidden><div id="boss-name">El Campanero</div><div id="life"><i></i></div></div>
+      <div id="locator">
+        <button id="radar" data-action="map" aria-label="Abrir plano"><canvas width="170" height="152"></canvas><kbd>M</kbd></button>
+        <span id="street"></span>
+      </div>
+      <button class="tool" id="stop" data-action="pause" aria-label="Pausa"><svg><use href="#pause"/></svg></button>
+      <div id="notice" role="status"></div>
+      <div id="tutorial"></div>
+      <canvas id="status" width="376" height="46" aria-label="Estado del personaje"></canvas>
+      <div class="touch">
+        <div id="joystick"><div id="stick"></div></div>
+        <button class="tool" id="swap" aria-label="Cambiar arma"><svg><use href="#reload"/></svg></button>
+        <button class="tool" id="shoot" aria-label="Disparar"><svg><use href="#crosshair"/></svg></button>
+      </div>
+    </section>
+    <section id="map" class="screen panel" hidden>
+      <h2>Casco urbano</h2>
+      <canvas id="plan" width="620" height="680" aria-label="Plano del casco y camino al objetivo"></canvas>
+      <div class="legend"><span>▲ Tú</span><span>◆ Objetivo</span><span>● Enemigos</span></div>
+      <button data-action="resume"><svg><use href="#back"/></svg>Volver</button>
+    </section>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

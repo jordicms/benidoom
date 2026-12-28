@@ -1,0 +1,4 @@
+[submodule "ciudad"]
+	path = ciudad
+	url = https://github.com/jordicms/gtaksim.git
+	shallow = true

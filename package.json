@@ -1,0 +1,29 @@
+{
+  "name": "benidoom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FPS de bolsillo en el casco urbano de Benicàssim",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "ciudad": "node scripts/ciudad.mjs",
+    "build": "node scripts/build.mjs",
+    "portable": "npm run build && node scripts/portable.mjs",
+    "start": "npm run build && node scripts/serve.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node scripts/portable.mjs && node test/browser.mjs",
+    "check": "npm run build && npm test && npm run test:browser"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "6.0.1",
+    "@fontsource/jersey-10": "6.0.0",
+    "three": "0.182.0"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1"
+  }
+}
